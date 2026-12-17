@@ -61,11 +61,24 @@ const searchBox = (id, value, ex) => `
     <input class="search" id="${id}" type="search" placeholder="${searchPlaceholder(ex)}" data-ex="${ex}" value="${esc(value)}" autocomplete="off">
     <div class="chips by" role="group" aria-label="さがす所"><span class="by-label">${R('さがす{所|ところ}')}</span>${BY.map(([v, l]) => `<button class="chip" data-act="by" data-v="${v}" aria-pressed="${S.by[v]}">${l}</button>`).join('')}</div>`;
 /** くわしい画面（カード・図鑑）の上の部分：大きなイラスト・点数・区分・名前・ひとこと・説明 */
+/** くわしい画面の絵は、建物が大きく見えるように、横長のわくで切り取って見せる（絵そのものは切らない）。
+ * ふつうは真ん中より少し上を中心にする。建物が真ん中にない絵だけ、中心（横%・縦%）を決めておく */
+const ART_FOCUS = {
+  0: [40, 42], 1: [64, 42], 3: [55, 40], 6: [64, 40], 7: [60, 36], 8: [40, 45], 9: [45, 45], 10: [50, 40], 11: [60, 40],
+  13: [55, 50], 15: [40, 20], 16: [40, 42], 17: [45, 68], 22: [50, 32], 23: [50, 16], 27: [40, 45], 29: [50, 18],
+  30: [50, 12], 31: [55, 45], 33: [50, 8], 34: [50, 26], 36: [50, 36], 44: [68, 28], 45: [50, 30],
+};
+const artFrame = c => {
+  const [x, y] = ART_FOCUS[c.id] || [50, 44];
+  return `<div class="art-frame" style="--fx:${x}%;--fy:${y}%">${pic(c, 'detail-photo', true)}</div>`;
+};
 const cardHead = c => `
-    <div class="detail-fix">${pic(c, 'detail-photo', true)}</div>
-    <div class="detail-head">${pt(c, true)}<div><span class="tag">${esc(c.category)}</span><h2>${R(c.name_ruby)}</h2></div></div>
+    <div class="detail-fix"><div class="df-in">
+      ${artFrame(c)}
+      <div class="df-title"><span class="tag">${esc(c.category)}</span><h2${c.name.length > 8 ? ' class="long"' : ''}>${R(c.name_ruby)}</h2></div>
+    </div></div>
+    <div class="detail-sub">${pt(c)}<p class="catch" style="--c:${c.color}">${esc(c.catchphrase)}</p></div>
     ${c.other_name ? `<p class="alias">べつの名前：${esc(c.other_name)}</p>` : ''}
-    <p class="catch" style="--c:${c.color}">${esc(c.catchphrase)}</p>
     <p>${esc(c.description)}</p>`;
 
 /* ---------- ルート計算 ---------- */
@@ -161,7 +174,6 @@ function zukanList() {
   return {
     title: R('カード{一覧|いちらん}'), back: false,
     html: `
-    <p class="muted" style="margin-top:0">${R('{右下|みぎした}の「＋」で、ルートに{入|い}れられるよ。{建物|たてもの}をおすと、くわしい{話|はなし}が{見|み}られるよ。')}</p>
     <a class="btn primary" href="#/look" style="margin-bottom:12px"><span class="ico">📷</span>${R('カードをカメラで{調|しら}べる')}</a>
     ${searchBox('zq', S.zq, '岡崎')}
     <div class="chips by" role="group" aria-label="ならべかた"><span class="by-label">${R('ならび')}</span>${ZSORT.map(([v, l]) => `<button class="chip" data-act="zsort" data-v="${v}" aria-pressed="${S.pref.zsort === v}">${R(l)}</button>`).join('')}</div>
@@ -184,7 +196,7 @@ function renderZukan() {
       ${art(c, 'zk-ph')}
       <span class="zk-nm">${R(c.name_ruby)}</span>
       <span class="zk-sub">${esc(c.city)}</span>
-    </a><button class="zk-add" type="button" data-act="ztoggle" data-id="${c.id}" aria-pressed="${on}" aria-label="${esc(c.name)}を${on ? 'ルートからはずす' : 'ルートに入れる'}">${on ? '✓' : '＋'}</button></li>`; }).join('') || `<li class="empty">見つからなかったよ。ことばを かえてみてね。</li>`;
+    </a></li>`; }).join('') || `<li class="empty">見つからなかったよ。ことばを かえてみてね。</li>`;
   $('#zcount').textContent = `${list.length}まい`;
 }
 
@@ -197,7 +209,6 @@ function zukanDetail(id) {
   return {
     title: R('カード{図鑑|ずかん}'), back: true,
     html: `${cardHead(c)}
-    <button class="btn ${S.cur.includes(c.id) ? '' : 'primary'}" data-act="toggleDetail" data-id="${c.id}" style="width:100%;margin:6px 0">${S.cur.includes(c.id) ? R('ルートからはずす') : `＋ ${R('ルートに{入|い}れる')}`}</button>
     ${m.more ? `<section class="zk-more"><h3>${R('もう{少|すこ}しくわしく')}</h3><p>${esc(m.more)}</p>
       ${m.look && m.look.length ? `<h3>${R('{見|み}どころ')}</h3><ul class="zk-look">${m.look.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</section>` : ''}
     <dl class="facts">
@@ -214,15 +225,17 @@ function zukanDetail(id) {
       <p>${R('{文化庁|ぶんかちょう}の「{文化遺産|ぶんかいさん}オンライン」に、{正式|せいしき}な{説明|せつめい}がのっているよ。')}</p>
       <a class="btn primary" href="${esc(c.heritage_url)}" target="_blank" rel="noopener"><span class="ico">🏛️</span>${R('{文化遺産|ぶんかいさん}オンラインで{見|み}る')}</a>
     </section>` : ''}
-    <div class="stack">
-      <a class="btn blue" href="${searchUrl(c)}" target="_blank" rel="noopener"><span class="ico">📍</span>${R('{地図|ちず}で{見|み}る')}</a>
-    </div>
     <nav class="zk-pn" aria-label="となりのカード">
-      ${prev ? `<button class="btn small" type="button" data-act="zgo" data-id="${prev.id}" data-dir="prev">‹ ${esc(prev.name)}</button>` : '<span></span>'}
-      ${next ? `<button class="btn small" type="button" data-act="zgo" data-id="${next.id}" data-dir="next">${esc(next.name)} ›</button>` : '<span></span>'}
+      ${prev ? `<button class="btn small" type="button" data-act="zgo" data-id="${prev.id}" data-dir="prev"><span aria-hidden="true">‹</span><span class="pn-nm">${esc(prev.name)}</span></button>` : '<span></span>'}
+      <p class="zk-swipe"><b class="zk-no">${i + 1} / ${order.length}</b><span>${R('スライドで{隣|となり}の{文化財|ぶんかざい}へ')}</span></p>
+      ${next ? `<button class="btn small" type="button" data-act="zgo" data-id="${next.id}" data-dir="next"><span class="pn-nm">${esc(next.name)}</span><span aria-hidden="true">›</span></button>` : '<span></span>'}
     </nav>
-    <p class="zk-swipe">${i + 1} / ${order.length}　・　${R('{左右|さゆう}にスライドすると、となりの{文化財|ぶんかざい}へ')}</p>
-    <p class="muted" style="font-size:13px">${R('「もう{少|すこ}しくわしく」「{見|み}どころ」は、{文化遺産|ぶんかいさん}オンライン（{文化庁|ぶんかちょう}）の{解説|かいせつ}をもとに、みじかくまとめたものです。')}</p>`,
+    <div class="dock detail-dock"><div class="dock-in">
+      <a class="btn dk-map" href="${searchUrl(c)}" target="_blank" rel="noopener" aria-label="${esc(c.name)}を地図で見る"><span class="dk-ico" aria-hidden="true">📍</span><span>${R('{地図|ちず}で{見|み}る')}</span></a>
+      ${S.cur.includes(c.id)
+        ? `<button class="btn dk-route on" data-act="toggleDetail" data-id="${c.id}"><span class="dk-ico" aria-hidden="true">✓</span><span>${R('ルートに{入|い}れた')}<small>${R('おすと、はずします')}</small></span></button>`
+        : `<button class="btn primary dk-route" data-act="toggleDetail" data-id="${c.id}"><span class="dk-ico" aria-hidden="true">＋</span><span>${R('ルートに{入|い}れる')}</span></button>`}
+    </div></div>`,
   };
 }
 
@@ -342,7 +355,6 @@ VIEWS.photo = () => ({
   <div id="photoOut"></div>
   <section class="panel photo-more">
     <h3>${R('カード{一覧|いちらん}から{足|た}す')}</h3>
-    <p class="muted">${R('{写真|しゃしん}で{読|よ}めなかったカードや、{行|い}きたい{建物|たてもの}は、カード{一覧|いちらん}の「＋」でルートに{入|い}れられるよ。')}</p>
     <a class="btn" href="#/zukan" style="width:100%"><span class="ico">📖</span>${R('カード{一覧|いちらん}を{開|ひら}く')}</a>
   </section>`,
   after() {
@@ -499,14 +511,6 @@ const ACT = {
   },
   zsort(el) { S.pref.zsort = el.dataset.v; savePref(); document.querySelectorAll('[data-act=zsort]').forEach(b => b.setAttribute('aria-pressed', b === el)); renderZukan(); },
   zcat(el) { S.zcat = el.dataset.v; document.querySelectorAll('[data-act=zcat]').forEach(b => b.setAttribute('aria-pressed', b === el)); renderZukan(); },
-  /** 図鑑の一覧の「＋」：ルートに入れる・はずす（画面は作り直さない） */
-  ztoggle(el) {
-    const id = Number(el.dataset.id), i = S.cur.indexOf(id), c = BYID.get(id);
-    if (i >= 0) { S.cur.splice(i, 1); saveCur(); toast(`${esc(c.name)}をはずしたよ`); } else addCard(id);
-    const on = S.cur.includes(id);
-    el.setAttribute('aria-pressed', on); el.setAttribute('aria-label', `${c.name}を${on ? 'ルートからはずす' : 'ルートに入れる'}`);
-    el.innerHTML = on ? '✓' : '＋'; el.closest('li').classList.toggle('on', on);
-  },
   toggleDetail(el) {
     const id = Number(el.dataset.id), i = S.cur.indexOf(id);
     if (i >= 0) { S.cur.splice(i, 1); saveCur(); toast('ルートからはずしたよ'); } else addCard(id);
@@ -593,7 +597,7 @@ const capCtx = capCanvas.getContext('2d', { willReadFrequently: true });
 async function startScan() {
   const msg = $('#camMsg'), video = $('#video');
   paused = false; lastTop = null; streak = 0;
-  if (!navigator.mediaDevices?.getUserMedia) { msg.innerHTML = R('このブラウザではカメラが{使|つか}えないよ。「カード{一覧|いちらん}」の「＋」を{使|つか}ってね。'); return; }
+  if (!navigator.mediaDevices?.getUserMedia) { msg.innerHTML = R('このブラウザではカメラが{使|つか}えないよ。「カード{一覧|いちらん}」から{建物|たてもの}を{選|えら}んでね。'); return; }
   const ready = ensureMatcher();
   try {
     if ('BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats()).includes('qr_code')) qrDetector = new BarcodeDetector({ formats: ['qr_code'] });
@@ -601,7 +605,7 @@ async function startScan() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false });
   } catch {
-    msg.innerHTML = R('カメラを{使|つか}えなかったよ。{設定|せってい}でカメラを{許可|きょか}するか、「カード{一覧|いちらん}」の「＋」を{使|つか}ってね。'); return;
+    msg.innerHTML = R('カメラを{使|つか}えなかったよ。{設定|せってい}でカメラを{許可|きょか}するか、「カード{一覧|いちらん}」から{建物|たてもの}を{選|えら}んでね。'); return;
   }
   if (!$('#video')) { stopScan(); return; } // すでに別の画面
   video.srcObject = stream; await video.play().catch(() => {});
@@ -890,7 +894,7 @@ VIEWS.score = () => {
   return {
     title: R('{点数|てんすう}の{計算|けいさん}'), back: false,
     html: `
-  <p class="muted" style="margin:0 0 8px">${R('ゲームのおわりに、{人|ひと}ごとに「{何点|なんてん}のカードを{何枚|なんまい}」{持|も}っているかを{入|い}れてね。いちばん{上|うえ}が{自分|じぶん}のスタンプのカードだけ{数|かぞ}えるよ。ボーナスは、ボタンをおすと{足|た}されるよ。')}</p>
+  <p class="muted" style="margin:0 0 8px">${R('{枚数|まいすう}を{入力|にゅうりょく}すると{点数|てんすう}が{出|で}るよ。ボーナスは{下|した}でチェック。')}</p>
   <div class="sc-tabs" id="scTabs" role="tablist"></div>
   <section class="panel sc-edit" id="scEdit"></section>
   <section class="panel sc-result" id="scResult" aria-live="polite"></section>

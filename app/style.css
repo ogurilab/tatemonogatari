@@ -420,11 +420,16 @@ p { margin: 8px 0; }
 .zk-look { margin: 4px 0; padding-left: 1.3em; line-height: 1.8; }
 .zk-online { background: var(--paper); border: 2px solid var(--line); border-radius: var(--radius); padding: 4px 14px 12px; margin: 0 0 12px; }
 .zk-online .btn { width: 100%; }
-.zk-pn { display: flex; justify-content: space-between; gap: 10px; margin: 18px 0 8px; }
-.zk-pn .btn { max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.zk-pn { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; margin: 18px 0 12px; }   /* 左右のボタンの間に、何番目か と スライドの案内 */
+.zk-pn .btn { min-width: 0; max-width: 100%; display: flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 15px; padding: 11px 10px 9px; }
+.zk-pn .pn-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* 名前が長いときは「…」。矢印は いつも見せる */
+.zk-pn .btn[data-dir="next"] { justify-self: end; }
+.zk-pn .btn[data-dir="prev"] { justify-self: start; }
+.zk-pn .zk-swipe { margin: 0; font-size: 11px; line-height: 1.35; white-space: nowrap; }
 .zk-swipe { text-align: center; font-size: 13px; color: var(--ink-2); margin: 4px 0 12px; }
-#main.slide-next { animation: slideNext .22s ease-out; }
-#main.slide-prev { animation: slidePrev .22s ease-out; }
+/* 中身だけ動かす（下に固定したボタンの帯は動かさない：#main を動かすと、固定した帯がいっしょに動いてしまう） */
+#main.slide-next > :not(.detail-dock) { animation: slideNext .22s ease-out; }
+#main.slide-prev > :not(.detail-dock) { animation: slidePrev .22s ease-out; }
 @keyframes slideNext { from { transform: translateX(40px); opacity: .3; } to { transform: none; opacity: 1; } }
 @keyframes slidePrev { from { transform: translateX(-40px); opacity: .3; } to { transform: none; opacity: 1; } }
 html, body { overflow-x: clip; }   /* スライドの動きで横にはみ出しても、横スクロールを出さない */
@@ -439,16 +444,8 @@ html, body { overflow-x: clip; }   /* スライドの動きで横にはみ出し
 }
 .detail-fix .pic.detail-photo { height: 30vh; min-height: 0; width: auto; max-width: 100%; object-fit: contain; }
 
-/* カード一覧：右下の「＋」でルートに入れる */
+/* カード一覧：ルートに入っている建物は、わくで目立たせる */
 .zk-grid li { position: relative; }
-.zk-add {
-  position: absolute; bottom: 12px; right: 8px;
-  width: 44px; height: 44px; border-radius: 50%;
-  border: 2px solid var(--ink); background: #fff; color: var(--ink);
-  font-size: 24px; font-weight: 700; line-height: 1; cursor: pointer;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, .25);
-}
-.zk-add[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .zk-grid li.on .zk { outline: 3px solid var(--accent); outline-offset: -1px; }
 
 
@@ -546,8 +543,6 @@ a { color: var(--navy); }
 
 /* カード図鑑 */
 .zk { border: 0; box-shadow: var(--shadow); border-bottom: 6px solid var(--c); }
-.zk-add { border: 0; background: var(--gold-l); color: var(--navy); box-shadow: 0 2px 6px rgba(31, 51, 80, .2); }
-.zk-add[aria-pressed="true"] { background: var(--navy); color: #fff; }
 .zk-grid li.on .zk { outline: 3px solid var(--navy); outline-offset: -1px; }
 .pic.detail-photo { border: 0; box-shadow: var(--shadow); }
 .detail-fix { top: calc(58px + env(safe-area-inset-top)); background: var(--bg); border-bottom: 0; }
@@ -590,3 +585,39 @@ a { color: var(--navy); }
 .sc-bd { font-size: 12px; color: var(--ink-2); line-height: 1.4; }
 .sc-rank b { font-size: 24px; color: var(--navy); }
 .sc-rank b small { font-size: 12px; margin-left: 1px; }
+
+/* カード図鑑：下に固定する「地図で見る」「ルートに入れる」（旅行・地図アプリの詳細画面の、下に固定したボタンの帯の形） */
+.detail-dock { padding: 10px 16px 12px; border-radius: 20px 20px 0 0; }
+.detail-dock .dock-in { display: grid; grid-template-columns: 2fr 3fr; gap: 10px; }
+.detail-dock .btn { margin: 0; min-height: 56px; padding: 6px 10px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 16px; line-height: 1.3; }
+.dk-ico { font-size: 20px; line-height: 1; }
+.dk-map { background: #fff; color: var(--navy); border: 2px solid var(--navy); box-shadow: none; }
+.dk-route.on { background: #e8f3ea; color: #24632b; border: 2px solid #9cc9a4; box-shadow: none; }
+.dk-route.on small { display: block; font-size: 11px; font-weight: 400; color: #3f7a48; }
+.dk-route.on .dk-ico { width: 26px; height: 26px; border-radius: 50%; background: #2f8a3e; color: #fff; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+body[data-page="zukan"] main:has(.detail-dock) { padding-bottom: calc(96px + var(--tabs) + env(safe-area-inset-bottom)); }
+
+/* カード図鑑：上に固定するところ。絵を主役に真ん中へ大きく置き、その下に「区分・名前」を真ん中そろえで置く
+   （美術館・図鑑アプリの作品ページの、作品を大きく見せて題名を下に添える形） */
+.df-in { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+/* 絵は横長のわくで切り取って見せ、建物を大きく出す（空と手前の地面を少し外す）。わくの外は見せない */
+.art-frame { position: relative; width: min(100%, calc(27vh * 4 / 3)); aspect-ratio: 4 / 3; margin: 0 auto; overflow: hidden; border-radius: var(--radius); box-shadow: var(--shadow); background: #fff; }
+.detail-fix .art-frame .pic.detail-photo { display: block; width: 100%; height: 100%; max-width: none; min-height: 0; margin: 0; border: 0; border-radius: 0; box-shadow: none;
+  object-fit: cover; object-position: var(--fx) var(--fy); transform: scale(1.12); transform-origin: var(--fx) var(--fy); }
+.df-title { min-width: 0; max-width: 100%; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 2px 8px; }
+.df-title .tag { margin-bottom: 5px; }
+.df-title h2 { margin: 0; padding-top: .45em; font-size: 21px; line-height: 1.5; color: var(--navy); }
+.df-title h2.long { font-size: 19px; }
+.detail-sub { display: flex; align-items: center; gap: 12px; margin: 14px 0 8px; }   /* 点数はロゴだけ左に置き、その横に一言（太字） */
+.detail-sub .pt { flex: none; }
+.detail-sub .catch { margin: 0; flex: 1; min-width: 0; }
+
+/* 何番目か と スライドの案内は、行を分ける（1行にならべると読みにくい） */
+.zk-swipe .zk-no, .zk-swipe span { display: block; }
+.zk-swipe .zk-no { font-size: 16px; color: var(--navy); white-space: nowrap; margin-bottom: 9px; }   /* 下の案内（ふりがなつき）と くっつかないように */
+
+/* 点数の計算：数字の入れ物の中で、数字をきっちり真ん中に
+   （スマホやタブレットによっては、数字の入れ物に上下の矢印や内側のすき間が付いて、数字が左や下にずれるため） */
+.sc-num { -webkit-appearance: none; appearance: none; -moz-appearance: textfield; padding: 0; margin: 0; line-height: normal; box-sizing: border-box; font-variant-numeric: tabular-nums; text-indent: 0; }
+.sc-num::-webkit-inner-spin-button, .sc-num::-webkit-outer-spin-button { -webkit-appearance: none; appearance: none; margin: 0; display: none; }
+.sc-step { display: flex; align-items: center; justify-content: center; padding: 0; line-height: 1; }
