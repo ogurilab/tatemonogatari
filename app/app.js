@@ -902,29 +902,32 @@ ACT.photoToRoute = () => {
 
 /* ---------- 点数の計算（ゲームのおわりに・1台のスマホで全員分） ---------- */
 // 人ごとに「何点のカードを何枚持っているか」を入れる（数字を打つか、－／＋）。ボーナスは自動で足す
-// ボーナスは、ボタンをおすと足す（もう一度おすと取り消し）
-//  ・いちばん多く重なった建物の持ち主：+3点
-//  ・1点の建物をいちばん多く持つ人：1点が2点に（1点の枚数だけ増える）
+//  ・いちばん多く重なった建物の持ち主：+3点（ボタンをおすと足す。もう一度おすと取り消し）
+//  ・1点の建物をいちばん多く持つ人：1点が2点に（1点の枚数だけ増える）。入れた枚数からアプリが決める。同じ数なら全員
 // ワープカード（1点）は、1点の枚数にまとめて入れる。4色とも出しておき、使わない色は0点のまま
 const LS_SCORE = 'tatemono.score.v3';
 const SC_COLORS = ['black', 'white', 'pink', 'blue'];
 const SC_CSS = { black: '#222', white: '#8a8a8a', pink: '#d0559b', blue: '#2f9fbe' };
 const SC_LABEL = { black: 'くろ', white: 'しろ', pink: 'ピンク', blue: 'みずいろ' };
-const scBlank = () => ({ c: [0, 0, 0, 0, 0, 0], most: false, one: false });   // c[i]：(i+1)点のカードの枚数
+const scBlank = () => ({ c: [0, 0, 0, 0, 0, 0], most: false });   // c[i]：(i+1)点のカードの枚数
 const SC = Object.assign({ sel: 'black', n: {} }, load(LS_SCORE, {}));
 SC.players = [...SC_COLORS];
 SC_COLORS.forEach(k => {
   const d = SC.n[k] = Object.assign(scBlank(), SC.n[k]);
   if (d.warp) { d.c[0] += d.warp; delete d.warp; }   // 前の版のワープの枚数は、1点にまとめる
+  delete d.one;                                        // 前の版の「1点ボーナス」のボタンは、自動にしたので使わない
 });
 const saveScore = () => save(LS_SCORE, SC);
 const scMax = i => CARDS.filter(c => c.points === i + 1).length + (i === 0 ? 2 : 0);   // その点数のカードは全部で何枚あるか（1点はワープ2枚もふくむ）
 
+/** 1点の建物をいちばん多く持っている数（だれも持っていなければ0） */
+const scMax1 = () => Math.max(0, ...SC.players.map(k => SC.n[k].c[0]));
 function scoreCalc() {
+  const max1 = scMax1();
   return SC.players.map(k => {
     const d = SC.n[k];
     const base = d.c.reduce((a, n, i) => a + n * (i + 1), 0);
-    const b1 = d.one ? d.c[0] : 0;   // 1点が2点に＝1点の枚数だけ増える
+    const b1 = d.c[0] > 0 && d.c[0] === max1 ? d.c[0] : 0;   // 1点がいちばん多い人（同じ数なら全員）は、1点が2点に＝1点の枚数だけ増える
     const b3 = d.most ? 3 : 0;
     return { k, base, b1, b3, total: base + b1 + b3 };
   });
@@ -965,7 +968,7 @@ function renderScore(edit) {
       <h4 class="sc-bh">${R('ボーナス')}</h4>
       <div class="sc-bonus">
         <button class="sc-bbtn" data-act="scBonus" data-v="most" aria-pressed="${d.most}"><span class="sc-chk" aria-hidden="true"></span><span class="sc-bt"><b>${R('+3{点|てん}')}</b>${R('いちばん{多|おお}くスタンプが{重|かさ}なった{建物|たてもの}の{持|も}ち{主|ぬし}')}</span></button>
-        <button class="sc-bbtn" data-act="scBonus" data-v="one" aria-pressed="${d.one}"><span class="sc-chk" aria-hidden="true"></span><span class="sc-bt"><b>${R('1{点|てん}→2{点|てん}')}</b>${R('1{点|てん}の{建物|たてもの}をいちばん{多|おお}く{持|も}っている')}<small class="sc-hint" id="scHint"></small></span></button>
+        <div class="sc-bbtn sc-auto" id="scOne" aria-live="polite"><span class="sc-chk" aria-hidden="true"></span><span class="sc-bt"><b>${R('1{点|てん}→2{点|てん}')}</b>${R('1{点|てん}の{建物|たてもの}をいちばん{多|おお}く{持|も}っている')}<small class="sc-hint" id="scHint"></small></span></div>
       </div>`;
     $('#scEdit').querySelectorAll('.sc-num').forEach(el => el.addEventListener('input', () => scSet(el.dataset.key, el.value, false)));
     $('#scEdit').querySelectorAll('.sc-num').forEach(el => el.addEventListener('change', () => scSet(el.dataset.key, el.value, true)));
@@ -973,11 +976,13 @@ function renderScore(edit) {
     const d = SC.n[SC.sel];
     $('#scEdit').querySelectorAll('[data-sub]').forEach(el => { const k = el.dataset.sub; el.innerHTML = d.c[k] * (+k + 1) + R('{点|てん}'); });
   }
-  // 1点ボーナスの目安：いまの人が、1点のカードをいちばん多く持っているか
-  const hint = $('#scHint');
-  if (hint) {
-    const d = SC.n[SC.sel], max1 = Math.max(0, ...SC.players.map(k => SC.n[k].c[0]));
-    hint.innerHTML = d.c[0] > 0 && d.c[0] === max1 ? R(`（いま1{点|てん}がいちばん{多|おお}い・+${d.c[0]}{点|てん}）`) : '';
+  // 1点ボーナスは自動：いまの人がもらえるかを、チェックの印と一言で見せる
+  const one = $('#scOne');
+  if (one) {
+    const b1 = by[SC.sel].b1, max1 = scMax1();
+    one.classList.toggle('on', b1 > 0);
+    $('#scHint').innerHTML = b1 ? R(`いま1{点|てん}がいちばん{多|おお}いので +${b1}{点|てん}（{自動|じどう}）`)
+      : R(max1 ? `1{点|てん}がいちばん{多|おお}い{人|ひと}に{自動|じどう}でつくよ（いまは${SC.players.filter(k => SC.n[k].c[0] === max1).map(k => SC_LABEL[k]).join('・')}）` : '1{点|てん}の{枚数|まいすう}を{入|い}れると{自動|じどう}でつくよ');
   }
   // 全員の合計が、カードの枚数より多くなっていないか
   const over = [0, 1, 2, 3, 4, 5].filter(i => SC.players.reduce((a, k) => a + SC.n[k].c[i], 0) > scMax(i)).map(i => `${i + 1}点`);

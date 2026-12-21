@@ -666,3 +666,8 @@ dialog.sheet h3 { font-size: 16px; margin: 16px 0 8px; }
 .sheet-foot .btn { flex: 1; margin: 0; }
 .chips.wrap { flex-wrap: wrap; overflow: visible; padding: 0; }
 .chips.wrap .chip[aria-checked="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+/* 1点ボーナスは自動なので、押すボタンではなく表示だけ */
+.sc-bbtn.sc-auto { cursor: default; border-style: dashed; }
+.sc-bbtn.sc-auto.on { border-style: solid; border-color: var(--navy); background: #eef2f8; }
+.sc-bbtn.sc-auto.on .sc-chk { background: var(--navy); border-color: var(--navy); }
+.sc-bbtn.sc-auto.on .sc-chk::after { content: "✓"; font-size: 20px; }
