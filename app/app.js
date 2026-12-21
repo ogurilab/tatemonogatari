@@ -54,7 +54,7 @@ const searchBox = (id, value, ex) => `
     <div class="search-row">
       <label class="sr" for="${id}">さがす</label>
       <input class="search" id="${id}" type="search" placeholder="名前や 市・町で さがす" value="${esc(value)}" autocomplete="off">
-      <button class="filter-btn" type="button" data-act="zfilter" aria-haspopup="dialog" aria-label="ならびかえ">
+      <button class="filter-btn" type="button" data-act="zfilter" aria-haspopup="dialog" aria-label="しぼりこみ・ならびかえ">
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
         <b class="badge" id="zbadge" hidden></b>
       </button>
@@ -169,13 +169,11 @@ let MORE = {};   // data/card_more.json：文化遺産オンラインの解説�
 VIEWS.zukan = id => (id !== undefined && id !== '' ? zukanDetail(id) : zukanList());
 
 function zukanList() {
-  const cats = [['', 'すべて'], ...CATS.map(v => [v, v])];
   return {
     title: R('カード{一覧|いちらん}'), back: false,
     html: `
     <a class="btn primary" href="#/look" style="margin-bottom:12px"><span class="ico">📷</span>${R('カードをカメラで{調|しら}べる')}</a>
     ${searchBox('zq', S.zq, '岡崎')}
-    <div class="chips" role="group" aria-label="区分">${cats.map(([v, l]) => `<button class="chip" data-act="zcat" data-v="${v}" aria-pressed="${S.zcat === v}">${l}</button>`).join('')}</div>
     <p class="count" id="zcount"></p>
     <ul class="zk-grid" id="zlist"></ul>`,
     after() {
@@ -216,7 +214,10 @@ const zsortInfo = () => ZSORT.find(z => z[0] === S.pref.zsort) || ZSORT[0];
 /** ならびかえのシート */
 function zfilterSheet() {
   const [key, , up, down] = zsortInfo(), dir = zdir();
-  return `<div class="sheet-head"><h2>${R('ならびかえ')}</h2><button class="sheet-x" type="button" data-act="zclose" aria-label="とじる">×</button></div>
+  const cats = [['', 'すべて'], ...CATS.map(v => [v, v])];
+  return `<div class="sheet-head"><h2>${R('しぼりこみ・ならびかえ')}</h2><button class="sheet-x" type="button" data-act="zclose" aria-label="とじる">×</button></div>
+    <h3>${R('{区分|くぶん}')}</h3>
+    <div class="chips wrap" role="radiogroup">${cats.map(([v, l]) => `<button class="chip" type="button" role="radio" data-act="zcat" data-v="${v}" aria-checked="${S.zcat === v}" aria-pressed="${S.zcat === v}">${l}</button>`).join('')}</div>
     <h3>${R('{何|なに}の{順|じゅん}に{並|なら}べる？')}</h3>
     <div class="opt-list" role="radiogroup">${ZSORT.map(([v, l]) => `<button class="opt" type="button" role="radio" data-act="zsort" data-v="${v}" aria-checked="${v === key}"><span>${R(l)}</span></button>`).join('')}</div>
     <h3>${R('{向|む}き')}</h3>
@@ -249,8 +250,8 @@ function renderZukan() {
       <span class="zk-sub">${esc(c.city)}</span>
     </a></li>`; }).join('') || `<li class="empty">見つからなかったよ。ことばを かえてみてね。</li>`;
   const [key, name, up, down] = zsortInfo(), dir = zdir();
-  $('#zcount').innerHTML = `${list.length}まい ・ ${R(name)}（${R(dir === 'asc' ? up : down)}）`;
-  const n = (key !== 'kana') + (dir !== 'asc'), b = $('#zbadge');   // いつもの並び（50音順 あ→ん）とちがう数
+  $('#zcount').innerHTML = `${S.zcat ? esc(S.zcat) + ' ' : ''}${list.length}まい ・ ${R(name)}（${R(dir === 'asc' ? up : down)}）`;
+  const n = !!S.zcat + (key !== 'kana') + (dir !== 'asc'), b = $('#zbadge');   // いつも（区分すべて・50音順 あ→ん）とちがう数
   if (b) { b.hidden = !n; b.textContent = n; }
   updateZshow();
 }
@@ -392,16 +393,6 @@ VIEWS.look = () => ({
 VIEWS.photo = () => ({
   title: R('カメラで{読|よ}む'), back: false,   // 最初の画面（下のメニューで行き来する）
   html: `
-  <div class="photo-guide">
-    <p><b>${R('ゲームの{最後|さいご}に{持|も}っていたカードを、スタンプをのせたまま{並|なら}べて{撮|と}ってね。')}</b></p>
-    <ul>
-      <li>${R('カードどうしを{少|すこ}しはなす')}</li>
-      <li>${R('{自分|じぶん}の{席|せき}から、{真上|まうえ}に{近|ちか}い{角度|かくど}で')}</li>
-      <li>${R('{明|あか}るい{所|ところ}で、カードが{全部|ぜんぶ}{入|はい}るように')}</li>
-      <li>${R('カードの{四|よ}すみの{点|てん}が、ぼけずに{写|うつ}るように')}</li>
-    </ul>
-    <p class="muted">${R('スタンプの{数字|すうじ}（＝{月|つき}）の{小|ちい}さい{順|じゅん}に{並|なら}べて、ルートにするよ。')}</p>
-  </div>
   <div class="row">
     <label class="btn primary" style="cursor:pointer"><span class="ico">📷</span>${R('{写真|しゃしん}を{撮|と}る')}<input type="file" accept="image/*" capture="environment" class="photo-in" hidden></label>
     <label class="btn" style="cursor:pointer"><span class="ico">🖼️</span>${R('アルバム')}<input type="file" accept="image/*" class="photo-in" hidden></label>
@@ -559,8 +550,8 @@ const ACT = {
   zclose() { const d = $('#zsheet'); if (d) d.close(); },
   zsort(el) { S.pref.zsort = el.dataset.v; S.pref.zdir = 'asc'; savePref(); refreshZfilter(); },
   zdir(el) { S.pref.zdir = el.dataset.v; savePref(); refreshZfilter(); },
-  zreset() { S.pref.zsort = 'kana'; S.pref.zdir = 'asc'; savePref(); refreshZfilter(); },
-  zcat(el) { S.zcat = el.dataset.v; document.querySelectorAll('[data-act=zcat]').forEach(b => b.setAttribute('aria-pressed', b === el)); renderZukan(); },
+  zreset() { S.zcat = ''; S.pref.zsort = 'kana'; S.pref.zdir = 'asc'; savePref(); refreshZfilter(); },
+  zcat(el) { S.zcat = el.dataset.v; refreshZfilter(); },
   toggleDetail(el) {
     const id = Number(el.dataset.id), i = S.cur.indexOf(id);
     if (i >= 0) { S.cur.splice(i, 1); saveCur(); toast('ルートからはずしたよ'); } else addCard(id);

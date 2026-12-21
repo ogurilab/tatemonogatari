@@ -664,3 +664,5 @@ dialog.sheet h3 { font-size: 16px; margin: 16px 0 8px; }
 .seg button[aria-checked="true"] { background: var(--ink); color: #fff; }
 .sheet-foot { display: flex; gap: 10px; margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line); }
 .sheet-foot .btn { flex: 1; margin: 0; }
+.chips.wrap { flex-wrap: wrap; overflow: visible; padding: 0; }
+.chips.wrap .chip[aria-checked="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
