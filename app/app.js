@@ -13,10 +13,9 @@ let CARDS = [];
 const BYID = new Map();
 const S = {
   cur: load(LS_CUR, []),           // いま選んでいるカードID（並び＝ルート順）
-  pref: Object.assign({ mode: 'transit', fromHere: false, zsort: 'kana' }, load(LS_PREF, {})),   // zsort：カード一覧の並び（kana 50音順 / pts 点数順）
+  pref: Object.assign({ mode: 'transit', fromHere: false, zsort: 'kana' }, load(LS_PREF, {})),   // zsort：カード一覧の並び（ZSORT のどれか）、zdir：asc 小さい方から / desc 大きい方から
   months: load(LS_MONTHS, {}),     // カードID → スタンプの月（写真まとめ読みで入れたとき）
   zq: '', zcat: '',                       // 図鑑：しぼりこみ
-  by: { name: true, area: true },         // 検索のことばを、名前・地域のどちらで（両方も）さがすか
 };
 
 /* ---------- 小さな道具 ---------- */
@@ -48,18 +47,18 @@ const pt = (c, big = false) => `<span class="pt${big ? ' big' : ''}" style="--c:
 const gatsu = m => `${m}<ruby>月<rt>がつ</rt></ruby>`;
 const CATS = ['国宝', '重要文化財', '登録有形文化財'];
 /** 検索のことばが入っているか。名前（よみ・べつの名前もふくむ）と地域（市町・地区）の、選んだ方で調べる */
-const matchQ = (c, q) => !q || [
-  ...(S.by.name ? [c.name, c.name_kana, c.other_name, c.official_name] : []),
-  ...(S.by.area ? [c.city, c.region] : []),
-].some(v => String(v || '').toLowerCase().includes(q));
-/** 検索らんと「名前」「地域」のボタン。はじめは両方。おすと、その方がはずれる（もう一度おすと、もどる）。
- * 両方はずれそうなときは、おしていない方を選ぶ */
-const BY = [['name', '名前'], ['area', '地域']];
-const searchPlaceholder = ex => S.by.name && S.by.area ? `名前や 市・町で さがす（れい：${ex}）` : S.by.name ? '名前で さがす' : `市・町や 地区で さがす（れい：${ex}）`;
+const matchQ = (c, q) => !q || [c.name, c.name_kana, c.other_name, c.official_name, c.city, c.region]
+  .some(v => String(v || '').toLowerCase().includes(q));
+/** 検索らんと、その右の「ならびかえ」ボタン（いつもとちがう並びのときは、ちがう数をバッジで出す） */
 const searchBox = (id, value, ex) => `
-    <label class="sr" for="${id}">さがす</label>
-    <input class="search" id="${id}" type="search" placeholder="${searchPlaceholder(ex)}" data-ex="${ex}" value="${esc(value)}" autocomplete="off">
-    <div class="chips by" role="group" aria-label="さがす所"><span class="by-label">${R('さがす{所|ところ}')}</span>${BY.map(([v, l]) => `<button class="chip" data-act="by" data-v="${v}" aria-pressed="${S.by[v]}">${l}</button>`).join('')}</div>`;
+    <div class="search-row">
+      <label class="sr" for="${id}">さがす</label>
+      <input class="search" id="${id}" type="search" placeholder="名前や 市・町で さがす" value="${esc(value)}" autocomplete="off">
+      <button class="filter-btn" type="button" data-act="zfilter" aria-haspopup="dialog" aria-label="ならびかえ">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+        <b class="badge" id="zbadge" hidden></b>
+      </button>
+    </div>`;
 /** くわしい画面（カード・図鑑）の上の部分：大きなイラスト・点数・区分・名前・ひとこと・説明 */
 /** くわしい画面の絵は、建物が大きく見えるように、横長のわくで切り取って見せる（絵そのものは切らない）。
  * ふつうは真ん中より少し上を中心にする。建物が真ん中にない絵だけ、中心（横%・縦%）を決めておく */
@@ -176,7 +175,6 @@ function zukanList() {
     html: `
     <a class="btn primary" href="#/look" style="margin-bottom:12px"><span class="ico">📷</span>${R('カードをカメラで{調|しら}べる')}</a>
     ${searchBox('zq', S.zq, '岡崎')}
-    <div class="chips by" role="group" aria-label="ならべかた"><span class="by-label">${R('ならび')}</span>${ZSORT.map(([v, l]) => `<button class="chip" data-act="zsort" data-v="${v}" aria-pressed="${S.pref.zsort === v}">${R(l)}</button>`).join('')}</div>
     <div class="chips" role="group" aria-label="区分">${cats.map(([v, l]) => `<button class="chip" data-act="zcat" data-v="${v}" aria-pressed="${S.zcat === v}">${l}</button>`).join('')}</div>
     <p class="count" id="zcount"></p>
     <ul class="zk-grid" id="zlist"></ul>`,
@@ -186,9 +184,62 @@ function zukanList() {
     },
   };
 }
-/** カード一覧の並び。点数順は高い順、同じ点数の中は50音順（CARDS は、はじめから50音順） */
-const zukanOrder = () => S.pref.zsort === 'pts' ? [...CARDS].sort((a, b) => b.points - a.points) : CARDS;
-const ZSORT = [['kana', '50{音|おん}{順|じゅん}'], ['pts', '{点数|てんすう}の{高|たか}い{順|じゅん}']];
+/** カード一覧の並び。[キー, 名前, 小さい方からの言い方, 大きい方からの言い方]。
+ * 同じ値の中は、いつも50音順（CARDS は、はじめから50音順。sort は順番をくずさない） */
+const ZSORT = [
+  ['kana', '50{音|おん}{順|じゅん}', 'あ → ん', 'ん → あ'],
+  ['built', '{建|た}てられた{順|じゅん}', '{古|ふる}い → {新|あたら}しい', '{新|あたら}しい → {古|ふる}い'],
+  ['listed', '{文化財|ぶんかざい}になった{順|じゅん}', '{古|ふる}い → {新|あたら}しい', '{新|あたら}しい → {古|ふる}い'],
+  ['pts', '{点数|てんすう}の{順|じゅん}', '{低|ひく}い → {高|たか}い', '{高|たか}い → {低|ひく}い'],
+];
+/** 建てた年：「1927年（昭和2年）」なら1927。年がない書き方（「昭和のはじめごろ」など）は、その時代のはじめの年 */
+const ERA_START = [['幕末', 1853], ['昭和', 1926], ['大正', 1912], ['明治', 1868], ['江戸', 1603]];
+function builtYear(c) {
+  const t = (MORE[c.id] || {}).built || '', m = t.match(/(\d{4})年|（(\d{4})〜/);
+  if (m) return Number(m[1] || m[2]);
+  const e = ERA_START.find(([k]) => t.startsWith(k)) || ERA_START.find(([k]) => (c.era || '').includes(k));
+  return e ? e[1] : 9999;
+}
+/** 文化財になった日：いちばん早い日（年月日を 19990217 のような数に） */
+function listedDay(c) {
+  const ds = ((MORE[c.id] || {}).listed || []).map(t => t.match(/(\d{4})年(\d+)月(\d+)日/)).filter(Boolean).map(m => +m[1] * 10000 + +m[2] * 100 + +m[3]);
+  return ds.length ? Math.min(...ds) : 99999999;
+}
+const SORT_KEY = { built: builtYear, listed: listedDay, pts: c => c.points };
+const zdir = () => S.pref.zdir || (S.pref.zsort === 'pts' ? 'desc' : 'asc');   // 前の「点数の高い順」は、高い方からのまま
+function zukanOrder() {
+  const k = SORT_KEY[S.pref.zsort], sign = zdir() === 'desc' ? -1 : 1;
+  if (!k) return sign > 0 ? CARDS : [...CARDS].reverse();
+  return [...CARDS].sort((a, b) => sign * (k(a) - k(b)));
+}
+const zsortInfo = () => ZSORT.find(z => z[0] === S.pref.zsort) || ZSORT[0];
+/** ならびかえのシート */
+function zfilterSheet() {
+  const [key, , up, down] = zsortInfo(), dir = zdir();
+  return `<div class="sheet-head"><h2>${R('ならびかえ')}</h2><button class="sheet-x" type="button" data-act="zclose" aria-label="とじる">×</button></div>
+    <h3>${R('{何|なに}の{順|じゅん}に{並|なら}べる？')}</h3>
+    <div class="opt-list" role="radiogroup">${ZSORT.map(([v, l]) => `<button class="opt" type="button" role="radio" data-act="zsort" data-v="${v}" aria-checked="${v === key}"><span>${R(l)}</span></button>`).join('')}</div>
+    <h3>${R('{向|む}き')}</h3>
+    <div class="seg" role="radiogroup">
+      <button type="button" role="radio" data-act="zdir" data-v="asc" aria-checked="${dir === 'asc'}">${R(up)}</button>
+      <button type="button" role="radio" data-act="zdir" data-v="desc" aria-checked="${dir === 'desc'}">${R(down)}</button>
+    </div>
+    <div class="sheet-foot"><button class="btn" type="button" data-act="zreset">${R('もとにもどす')}</button><button class="btn primary" type="button" data-act="zclose" id="zshow"></button></div>`;
+}
+function openZfilter() {
+  let d = $('#zsheet');
+  if (!d) { d = document.createElement('dialog'); d.id = 'zsheet'; d.className = 'sheet'; document.body.append(d);
+    d.addEventListener('click', e => { if (e.target === d) d.close(); });   // 外がわをおすと、とじる
+  }
+  d.innerHTML = zfilterSheet(); updateZshow(); d.showModal();
+}
+function refreshZfilter() {
+  const d = $('#zsheet'), f = document.activeElement, act = f && f.dataset.act, v = f && f.dataset.v;
+  renderZukan();
+  if (d && d.open) { d.innerHTML = zfilterSheet(); updateZshow(); const g = d.querySelector(`[data-act="${act}"][data-v="${v}"]`); if (g) g.focus(); }   // 書きかえても、おしたボタンにフォーカスをもどす
+}
+addEventListener('hashchange', () => { const d = $('#zsheet'); if (d && d.open) d.close(); });
+const updateZshow = () => { const b = $('#zshow'); if (b) b.textContent = `${$('#zlist') ? $('#zlist').querySelectorAll('a.zk').length : CARDS.length}まいを見る`; };
 function renderZukan() {
   const q = S.zq.trim().toLowerCase();
   const list = zukanOrder().filter(c => (!S.zcat || c.category === S.zcat) && matchQ(c, q));
@@ -197,7 +248,11 @@ function renderZukan() {
       <span class="zk-nm">${R(c.name_ruby)}</span>
       <span class="zk-sub">${esc(c.city)}</span>
     </a></li>`; }).join('') || `<li class="empty">見つからなかったよ。ことばを かえてみてね。</li>`;
-  $('#zcount').textContent = `${list.length}まい`;
+  const [key, name, up, down] = zsortInfo(), dir = zdir();
+  $('#zcount').innerHTML = `${list.length}まい ・ ${R(name)}（${R(dir === 'asc' ? up : down)}）`;
+  const n = (key !== 'kana') + (dir !== 'asc'), b = $('#zbadge');   // いつもの並び（50音順 あ→ん）とちがう数
+  if (b) { b.hidden = !n; b.textContent = n; }
+  updateZshow();
 }
 
 function zukanDetail(id) {
@@ -324,7 +379,6 @@ VIEWS.route = (kind, arg) => {
 VIEWS.look = () => ({
   title: R('カードを{調|しら}べる'), back: true,
   html: `
-  <p class="muted" style="margin-top:0">${R('{知|し}りたいカードを{枠|わく}に{合|あ}わせると、{図鑑|ずかん}のページが{開|ひら}くよ。ルートには{入|はい}らないよ。')}</p>
   <div class="cam" id="cam"><video id="video" playsinline muted></video>
     <div class="frame" hidden id="frame"><i></i><i></i><i></i><i></i></div>
     <div class="msg" id="camMsg">${R('カメラを{準備|じゅんび}しているよ…')}</div>
@@ -501,15 +555,11 @@ const ACT = {
   jump(el) { const t = document.getElementById(el.dataset.to); if (t) { t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); t.querySelector('h2').focus({ preventScroll: true }); } },
   detail(el) { location.hash = `#/zukan/${el.dataset.id}`; },
   zgo(el) { zukanGo(Number(el.dataset.id), el.dataset.dir); },
-  by(el) {
-    const v = el.dataset.v, other = v === 'name' ? 'area' : 'name';
-    S.by[v] = !S.by[v];
-    if (!S.by.name && !S.by.area) S.by[other] = true;   // 両方はずれたら、おしていない方を選ぶ
-    document.querySelectorAll('[data-act=by]').forEach(b => b.setAttribute('aria-pressed', S.by[b.dataset.v]));
-    const box = $('#zq'); if (box) box.placeholder = searchPlaceholder(box.dataset.ex);
-    if ($('#zlist')) renderZukan();
-  },
-  zsort(el) { S.pref.zsort = el.dataset.v; savePref(); document.querySelectorAll('[data-act=zsort]').forEach(b => b.setAttribute('aria-pressed', b === el)); renderZukan(); },
+  zfilter() { openZfilter(); },
+  zclose() { const d = $('#zsheet'); if (d) d.close(); },
+  zsort(el) { S.pref.zsort = el.dataset.v; S.pref.zdir = 'asc'; savePref(); refreshZfilter(); },
+  zdir(el) { S.pref.zdir = el.dataset.v; savePref(); refreshZfilter(); },
+  zreset() { S.pref.zsort = 'kana'; S.pref.zdir = 'asc'; savePref(); refreshZfilter(); },
   zcat(el) { S.zcat = el.dataset.v; document.querySelectorAll('[data-act=zcat]').forEach(b => b.setAttribute('aria-pressed', b === el)); renderZukan(); },
   toggleDetail(el) {
     const id = Number(el.dataset.id), i = S.cur.indexOf(id);
