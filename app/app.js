@@ -902,33 +902,36 @@ ACT.photoToRoute = () => {
 
 /* ---------- 点数の計算（ゲームのおわりに・1台のスマホで全員分） ---------- */
 // 人ごとに「何点のカードを何枚持っているか」を入れる（数字を打つか、－／＋）。ボーナスは自動で足す
-//  ・いちばん多く重なった建物の持ち主：+3点（ボタンをおすと足す。もう一度おすと取り消し）
-//  ・1点の建物をいちばん多く持つ人：1点が2点に（1点の枚数だけ増える）。入れた枚数からアプリが決める。同じ数なら全員
+//  ・いちばん多く重なった建物の持ち主：+3点（4色のボタンから持ち主の色を選ぶ。もう一度おすと取り消し）
+//  ・1点の建物をいちばん多く持つ人：1点が2点に（1点の枚数だけ増える）。入れた枚数からアプリが決め、4色の中で強調する。
+//    同じ数なら全員。2人以上がカードを入れたときだけつける（1人だけでは比べられないので）
 // ワープカード（1点）は、1点の枚数にまとめて入れる。4色とも出しておき、使わない色は0点のまま
 const LS_SCORE = 'tatemono.score.v3';
 const SC_COLORS = ['black', 'white', 'pink', 'blue'];
 const SC_CSS = { black: '#222', white: '#8a8a8a', pink: '#d0559b', blue: '#2f9fbe' };
 const SC_LABEL = { black: 'くろ', white: 'しろ', pink: 'ピンク', blue: 'みずいろ' };
-const scBlank = () => ({ c: [0, 0, 0, 0, 0, 0], most: false });   // c[i]：(i+1)点のカードの枚数
-const SC = Object.assign({ sel: 'black', n: {} }, load(LS_SCORE, {}));
+const scBlank = () => ({ c: [0, 0, 0, 0, 0, 0] });   // c[i]：(i+1)点のカードの枚数
+const SC = Object.assign({ sel: 'black', most: '', n: {} }, load(LS_SCORE, {}));   // most：+3点のボーナスの人の色
 SC.players = [...SC_COLORS];
 SC_COLORS.forEach(k => {
   const d = SC.n[k] = Object.assign(scBlank(), SC.n[k]);
   if (d.warp) { d.c[0] += d.warp; delete d.warp; }   // 前の版のワープの枚数は、1点にまとめる
   delete d.one;                                        // 前の版の「1点ボーナス」のボタンは、自動にしたので使わない
+  if (d.most) { if (!SC.most) SC.most = k; } delete d.most;   // 前の版の+3点のチェックは、色の選択に直す
 });
 const saveScore = () => save(LS_SCORE, SC);
 const scMax = i => CARDS.filter(c => c.points === i + 1).length + (i === 0 ? 2 : 0);   // その点数のカードは全部で何枚あるか（1点はワープ2枚もふくむ）
 
-/** 1点の建物をいちばん多く持っている数（だれも持っていなければ0） */
-const scMax1 = () => Math.max(0, ...SC.players.map(k => SC.n[k].c[0]));
+/** 1点の建物をいちばん多く持っている数。2人以上がカードを入れていないとき・だれも1点を持っていないときは0 */
+const scEntered = () => SC.players.filter(k => SC.n[k].c.some(n => n > 0));
+const scMax1 = () => scEntered().length < 2 ? 0 : Math.max(0, ...SC.players.map(k => SC.n[k].c[0]));
 function scoreCalc() {
   const max1 = scMax1();
   return SC.players.map(k => {
     const d = SC.n[k];
     const base = d.c.reduce((a, n, i) => a + n * (i + 1), 0);
-    const b1 = d.c[0] > 0 && d.c[0] === max1 ? d.c[0] : 0;   // 1点がいちばん多い人（同じ数なら全員）は、1点が2点に＝1点の枚数だけ増える
-    const b3 = d.most ? 3 : 0;
+    const b1 = max1 > 0 && d.c[0] === max1 ? d.c[0] : 0;   // 1点がいちばん多い人（同じ数なら全員）は、1点が2点に＝1点の枚数だけ増える
+    const b3 = SC.most === k ? 3 : 0;
     return { k, base, b1, b3, total: base + b1 + b3 };
   });
 }
@@ -941,6 +944,7 @@ VIEWS.score = () => {
   <p class="muted" style="margin:0 0 8px">${R('{枚数|まいすう}を{入力|にゅうりょく}すると{点数|てんすう}が{出|で}るよ。ボーナスは{下|した}でチェック。')}</p>
   <div class="sc-tabs" id="scTabs" role="tablist"></div>
   <section class="panel sc-edit" id="scEdit"></section>
+  <section class="panel sc-bpanel" id="scBonus"></section>
   <section class="panel sc-result" id="scResult" aria-live="polite"></section>
   <button class="btn ghost" data-act="scReset" style="width:100%">${R('ぜんぶ0にもどす')}</button>`,
     after() { renderScore(true); },
@@ -964,25 +968,26 @@ function renderScore(edit) {
     $('#scEdit').style.setProperty('--c', SC_CSS[SC.sel]);
     $('#scEdit').innerHTML = `<h3>${R(`${SC_LABEL[SC.sel]}の{人|ひと}のカード`)}</h3>
       ${[5, 4, 3, 2, 1, 0].map(i => row(i, `${i + 1}点`, i + 1, POINT_COLOR[i + 1])).join('')}
-      <p class="muted sc-note">${R('ワープカードは1{点|てん}に{入|い}れてね。')}</p>
-      <h4 class="sc-bh">${R('ボーナス')}</h4>
-      <div class="sc-bonus">
-        <button class="sc-bbtn" data-act="scBonus" data-v="most" aria-pressed="${d.most}"><span class="sc-chk" aria-hidden="true"></span><span class="sc-bt"><b>${R('+3{点|てん}')}</b>${R('いちばん{多|おお}くスタンプが{重|かさ}なった{建物|たてもの}の{持|も}ち{主|ぬし}')}</span></button>
-        <div class="sc-bbtn sc-auto" id="scOne" aria-live="polite"><span class="sc-chk" aria-hidden="true"></span><span class="sc-bt"><b>${R('1{点|てん}→2{点|てん}')}</b>${R('1{点|てん}の{建物|たてもの}をいちばん{多|おお}く{持|も}っている')}<small class="sc-hint" id="scHint"></small></span></div>
-      </div>`;
+      <p class="muted sc-note">${R('ワープカードは1{点|てん}に{入|い}れてね。')}</p>`;
     $('#scEdit').querySelectorAll('.sc-num').forEach(el => el.addEventListener('input', () => scSet(el.dataset.key, el.value, false)));
     $('#scEdit').querySelectorAll('.sc-num').forEach(el => el.addEventListener('change', () => scSet(el.dataset.key, el.value, true)));
   } else {
     const d = SC.n[SC.sel];
     $('#scEdit').querySelectorAll('[data-sub]').forEach(el => { const k = el.dataset.sub; el.innerHTML = d.c[k] * (+k + 1) + R('{点|てん}'); });
   }
-  // 1点ボーナスは自動：いまの人がもらえるかを、チェックの印と一言で見せる
-  const one = $('#scOne');
-  if (one) {
-    const b1 = by[SC.sel].b1, max1 = scMax1();
-    one.classList.toggle('on', b1 > 0);
-    $('#scHint').innerHTML = b1 ? R(`いま1{点|てん}がいちばん{多|おお}いので +${b1}{点|てん}（{自動|じどう}）`)
-      : R(max1 ? `1{点|てん}がいちばん{多|おお}い{人|ひと}に{自動|じどう}でつくよ（いまは${SC.players.filter(k => SC.n[k].c[0] === max1).map(k => SC_LABEL[k]).join('・')}）` : '1{点|てん}の{枚数|まいすう}を{入|い}れると{自動|じどう}でつくよ');
+  // ボーナス：+3点は色を選ぶ。1点ボーナスはアプリが決めて、その色を強調する
+  const bp = $('#scBonus');
+  if (bp) {
+    const max1 = scMax1(), n = scEntered().length;
+    const chip = (k, on, act) => `<${act ? 'button type="button" data-act="scMost" data-v="' + k + '" aria-pressed="' + on + '"' : 'span' + (on ? ' aria-current="true"' : '')} class="sc-cb${on ? ' on' : ''}" style="--c:${SC_CSS[k]}">${on ? '<i aria-hidden="true">★</i>' : ''}${SC_LABEL[k]}</${act ? 'button' : 'span'}>`;
+    const note1 = max1 ? R(`1{点|てん}が${max1}まいでいちばん{多|おお}い{人|ひと}に、{自動|じどう}でつくよ`)
+      : R(n < 2 ? '2{人|ふたり}{以上|いじょう}のカードを{入|い}れると、{自動|じどう}でつくよ' : 'まだ1{点|てん}の{建物|たてもの}を{持|も}っている{人|ひと}がいないよ');
+    bp.innerHTML = `<h3>${R('ボーナス')}</h3>
+      <div class="sc-bitem"><p class="sc-bq"><b>${R('+3{点|てん}')}</b>${R('いちばん{多|おお}くスタンプが{重|かさ}なった{建物|たてもの}の{持|も}ち{主|ぬし}は？')}</p>
+        <div class="sc-cbs" role="group" aria-label="+3点の人">${SC.players.map(k => chip(k, SC.most === k, true)).join('')}</div></div>
+      <div class="sc-bitem"><p class="sc-bq"><b>${R('1{点|てん}→2{点|てん}')}</b>${R('1{点|てん}の{建物|たてもの}をいちばん{多|おお}く{持|も}っている{人|ひと}')}</p>
+        <div class="sc-cbs">${SC.players.map(k => chip(k, by[k].b1 > 0, false)).join('')}</div>
+        <p class="sc-hint">${note1}</p></div>`;
   }
   // 全員の合計が、カードの枚数より多くなっていないか
   const over = [0, 1, 2, 3, 4, 5].filter(i => SC.players.reduce((a, k) => a + SC.n[k].c[i], 0) > scMax(i)).map(i => `${i + 1}点`);
@@ -1006,15 +1011,14 @@ ACT.scStep = el => {
   const key = el.dataset.key, cur = SC.n[SC.sel].c[+key];
   scSet(key, cur + Number(el.dataset.d), true);
 };
-ACT.scBonus = el => {
-  const d = SC.n[SC.sel], v = el.dataset.v; d[v] = !d[v]; saveScore();
-  el.setAttribute('aria-pressed', d[v]); renderScore(false);
-  toast(d[v] ? 'ボーナスを足したよ' : 'ボーナスを取り消したよ');
+ACT.scMost = el => {
+  const k = el.dataset.v; SC.most = SC.most === k ? '' : k; saveScore(); renderScore(false);   // 同じ色をもう一度おすと取り消し
+  toast(SC.most ? `${SC_LABEL[k]}に +3点` : '+3点を取り消したよ');
 };
 ACT.scSel = el => { SC.sel = el.dataset.v; saveScore(); renderScore(true); };
 ACT.scReset = () => {
   if (!confirm('全員の点数を0にもどしますか？')) return;
-  SC_COLORS.forEach(k => { SC.n[k] = scBlank(); }); saveScore(); rerender();
+  SC_COLORS.forEach(k => { SC.n[k] = scBlank(); }); SC.most = ''; saveScore(); rerender();
 };
 
 /* ---------- はじまり ---------- */
