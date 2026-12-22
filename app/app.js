@@ -827,8 +827,8 @@ function cardFromText(text) {
   return /^\d+$/.test(text.trim()) ? Number(text.trim()) : null;
 }
 /* ---------- 写真1枚でまとめて読む ---------- */
-const COLOR_LABEL = { black: 'くろ', white: 'しろ', pink: 'ピンク', blue: 'みずいろ', red: '赤', yellow: '黄', green: '緑', purple: '紫' };   // スタンプの色（ゲームの色は くろ・しろ・ピンク・みずいろ）
-const COLOR_CSS = { black: '#222', white: '#9a9a9a', pink: '#d0559b', blue: '#3aaecb', red: '#c8323a', yellow: '#e0b100', green: '#2f9a4f', purple: '#7a4bb3' };
+const COLOR_LABEL = { black: 'くろ', red: 'あか', blue: 'あお', green: 'みどり', white: 'しろ', pink: 'ピンク', yellow: 'きいろ', purple: 'むらさき' };   // スタンプの色（ゲームの色は くろ・あか・あお・みどり）
+const COLOR_CSS = { black: '#222', red: '#c8323a', blue: '#2f6fbe', green: '#2f9a4f', white: '#9a9a9a', pink: '#d0559b', yellow: '#e0b100', purple: '#7a4bb3' };
 const photoState = { res: null, color: null, rows: [] };
 
 async function readPhoto(file) {
@@ -941,12 +941,14 @@ ACT.photoToRoute = () => {
 //    同じ数なら全員。2人以上がカードを入れたときだけつける（1人だけでは比べられないので）
 // ワープカード（1点）は、1点の枚数にまとめて入れる。4色とも出しておき、使わない色は0点のまま
 const LS_SCORE = 'tatemono.score.v3';
-const SC_COLORS = ['black', 'white', 'pink', 'blue'];
-const SC_CSS = { black: '#222', white: '#8a8a8a', pink: '#d0559b', blue: '#2f9fbe' };
-const SC_LABEL = { black: 'くろ', white: 'しろ', pink: 'ピンク', blue: 'みずいろ' };
+const SC_COLORS = ['black', 'red', 'blue', 'green'];   // プレイヤーの色：くろ・あか・あお・みどり
+const SC_CSS = { black: '#222', red: '#c8323a', blue: '#2f6fbe', green: '#2f9a4f' };
+const SC_LABEL = { black: 'くろ', red: 'あか', blue: 'あお', green: 'みどり' };
 const scBlank = () => ({ c: [0, 0, 0, 0, 0, 0] });   // c[i]：(i+1)点のカードの枚数
 const SC = Object.assign({ sel: 'black', most: '', n: {} }, load(LS_SCORE, {}));   // most：+3点のボーナスの人の色
 SC.players = [...SC_COLORS];
+Object.keys(SC.n).forEach(k => { if (!SC_COLORS.includes(k)) delete SC.n[k]; });   // 前の色（しろ・ピンク）の記録は使わない
+if (SC.most && !SC_COLORS.includes(SC.most)) SC.most = '';
 SC_COLORS.forEach(k => {
   const d = SC.n[k] = Object.assign(scBlank(), SC.n[k]);
   if (d.warp) { d.c[0] += d.warp; delete d.warp; }   // 前の版のワープの枚数は、1点にまとめる
