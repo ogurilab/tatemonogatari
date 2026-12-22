@@ -28,6 +28,14 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /** `{漢字|よみ}` → <ruby>。UIの文言にも同じ書き方を使う */
 const R = s => esc(s).replace(/\{([^|}]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
+/** ふりがなのない文に、data/yomi.json の読みでふりがなを付ける（長いことばから先に当てる）。読みがないときは、そのまま */
+let YOMI = {}, YRE = null;
+function setYomi(words) {
+  YOMI = Object.assign({}, words, Object.fromEntries(CARDS.map(c => [c.name, c.name_ruby])));   // カードの名前は name_ruby を使う
+  const keys = Object.keys(YOMI).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  YRE = keys.length ? new RegExp(`(${keys.join('|')})`) : null;
+}
+const RA = s => { s = String(s ?? ''); return YRE ? s.split(YRE).map((p, i) => i % 2 ? R(YOMI[p]) : esc(p)).join('') : esc(s); };
 const stripRuby = s => String(s ?? '').replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
 const BASE = () => location.origin + location.pathname.replace(/index\.html$/, '');
 
@@ -74,11 +82,11 @@ const artFrame = c => {
 const cardHead = c => `
     <div class="detail-fix"><div class="df-in">
       ${artFrame(c)}
-      <div class="df-title"><span class="tag">${esc(c.category)}</span><h2${c.name.length > 8 ? ' class="long"' : ''}>${R(c.name_ruby)}</h2></div>
+      <div class="df-title"><span class="tag">${RA(c.category)}</span><h2${c.name.length > 8 ? ' class="long"' : ''}>${R(c.name_ruby)}</h2></div>
     </div></div>
-    <div class="detail-sub">${pt(c)}<p class="catch" style="--c:${c.color}">${esc(c.catchphrase)}</p></div>
-    ${c.other_name ? `<p class="alias">べつの名前：${esc(c.other_name)}</p>` : ''}
-    <p>${esc(c.description)}</p>`;
+    <div class="detail-sub">${pt(c)}<p class="catch" style="--c:${c.color}">${RA(c.catchphrase)}</p></div>
+    ${c.other_name ? `<p class="alias">${R('べつの{名前|なまえ}')}：${RA(c.other_name)}</p>` : ''}
+    <p>${RA(c.description)}</p>`;
 
 /* ---------- ルート計算 ---------- */
 const hasGeo = c => c && c.lat != null && c.lng != null;
@@ -247,7 +255,7 @@ function renderZukan() {
   $('#zlist').innerHTML = list.map(c => { const on = S.cur.includes(c.id); return `<li class="${on ? 'on' : ''}"><a class="zk" href="#/zukan/${c.id}" style="--c:${c.color}">
       ${art(c, 'zk-ph')}
       <span class="zk-nm">${R(c.name_ruby)}</span>
-      <span class="zk-sub">${esc(c.city)}</span>
+      <span class="zk-sub">${RA(c.city)}</span>
     </a></li>`; }).join('') || `<li class="empty">見つからなかったよ。ことばを かえてみてね。</li>`;
   const [key, name, up, down] = zsortInfo(), dir = zdir();
   $('#zcount').innerHTML = `${S.zcat ? esc(S.zcat) + ' ' : ''}${list.length}まい ・ ${R(name)}（${R(dir === 'asc' ? up : down)}）`;
@@ -261,20 +269,20 @@ function zukanDetail(id) {
   if (!c) return VIEWS.notfound();
   const m = MORE[c.id] || {};
   const order = zukanOrder(), i = order.indexOf(c), prev = order[i - 1], next = order[i + 1];   // となりは、一覧で選んだ並びのとおり
-  const fact = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
+  const fact = (k, v, plain) => v ? `<dt>${R(k)}</dt><dd>${plain ? esc(v) : RA(v)}</dd>` : '';   // 住所は読みがむずかしい地名が多いので、ふりがなを付けない
   return {
     title: R('カード{図鑑|ずかん}'), back: true,
     html: `${cardHead(c)}
-    ${m.more ? `<section class="zk-more"><h3>${R('もう{少|すこ}しくわしく')}</h3><p>${esc(m.more)}</p>
-      ${m.look && m.look.length ? `<h3>${R('{見|み}どころ')}</h3><ul class="zk-look">${m.look.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</section>` : ''}
+    ${m.more ? `<section class="zk-more"><h3>${R('もう{少|すこ}しくわしく')}</h3><p>${RA(m.more)}</p>
+      ${m.look && m.look.length ? `<h3>${R('{見|み}どころ')}</h3><ul class="zk-look">${m.look.map(t => `<li>${RA(t)}</li>`).join('')}</ul>` : ''}</section>` : ''}
     <dl class="facts">
-      ${fact('建てた年', m.built)}
-      ${fact('つくった人', m.by)}
-      ${fact('時代', c.era)}
-      ${fact('使いみち', c.use)}
+      ${fact('{建|た}てた{年|とし}', m.built)}
+      ${fact('つくった{人|ひと}', m.by)}
+      ${fact('{時代|じだい}', c.era)}
+      ${fact('{使|つか}いみち', c.use)}
       ${fact('つくり', c.structure)}
-      ${fact('ばしょ', m.address || `${c.city}（${c.region}）`)}
-      ${m.listed && m.listed.length ? `<dt>文化財に<br>なった日</dt><dd>${m.listed.map(esc).join('<br>')}</dd>` : ''}
+      ${fact('ばしょ', m.address || `${c.city}（${c.region}）`, !!m.address)}
+      ${m.listed && m.listed.length ? `<dt>${R('{文化財|ぶんかざい}に')}<br>${R('なった{日|ひ}')}</dt><dd>${m.listed.map(RA).join('<br>')}</dd>` : ''}
     </dl>
     ${c.heritage_url ? `<section class="zk-online">
       <h3>${R('もっと{知|し}りたいときは')}</h3>
@@ -305,8 +313,8 @@ function tabiBox(items, short) {
   if (!t) return '';
   return `<section class="tabi">
     <p class="tabi-label">${R('あなたの{旅|たび}')}</p>
-    <h3 class="tabi-title">${esc(t.title)}</h3>
-    ${short ? '' : `<p class="tabi-text">${esc(t.text)}</p>`}
+    <h3 class="tabi-title">${RA(t.title)}</h3>
+    ${short ? '' : `<p class="tabi-text">${RA(t.text)}</p>`}
   </section>`;
 }
 
@@ -331,7 +339,7 @@ VIEWS.route = (kind, arg) => {
     return `<li class="stop" style="--c:${c.color}">
       <span class="no">${i + 1}</span>
       <div class="card">
-        <div class="top">${pic(c, 'thumb')}<div style="flex:1;min-width:0"><button class="nm" data-act="detail" data-id="${c.id}">${R(c.name_ruby)}</button><div class="muted" style="font-size:13px">${editable && S.months[c.id] ? `<span class="month">${gatsu(S.months[c.id])}</span> ` : ''}${esc(c.city)}</div></div>${pt(c)}</div>
+        <div class="top">${pic(c, 'thumb')}<div style="flex:1;min-width:0"><button class="nm" data-act="detail" data-id="${c.id}">${R(c.name_ruby)}</button><div class="muted" style="font-size:13px">${editable && S.months[c.id] ? `<span class="month">${gatsu(S.months[c.id])}</span> ` : ''}${RA(c.city)}</div></div>${pt(c)}</div>
         <div class="tools">
           ${editable ? `<button class="ibtn" data-act="up" data-i="${i}" ${i === 0 ? 'disabled' : ''} aria-label="上へ">▲</button>
           <button class="ibtn" data-act="down" data-i="${i}" ${i === ids.length - 1 ? 'disabled' : ''} aria-label="下へ">▼</button>
@@ -1015,9 +1023,9 @@ ACT.scReset = () => {
 
 /* ---------- はじまり ---------- */
 async function init() {
-  // 3つのデータは、順番を待たずにいっしょに読みこむ
+  // データは、順番を待たずにいっしょに読みこむ
   const json = url => fetch(url).then(r => r.json());
-  const [cards, trip, more] = await Promise.allSettled([json('data/cards.json'), json('data/trip_text.json'), json('data/card_more.json')]);
+  const [cards, trip, more, yomi] = await Promise.allSettled([json('data/cards.json'), json('data/trip_text.json'), json('data/card_more.json'), json('data/yomi.json')]);
   TRIP = trip.status === 'fulfilled' ? trip.value : null;                         // 旅の文（なくてもアプリは動く）
   MORE = more.status === 'fulfilled' ? more.value.cards || {} : {};              // 図鑑のくわしい情報（なくても動く）
   if (cards.status === 'fulfilled') CARDS = cards.value.cards;
@@ -1027,6 +1035,7 @@ async function init() {
   // 一覧・図鑑・スライドの順番は、よみの50音順
   CARDS.sort((a, b) => a.name_kana.localeCompare(b.name_kana, 'ja') || a.id - b.id);
   CARDS.forEach(c => { c.color = POINT_COLOR[c.points] || WARP_COLOR; BYID.set(c.id, c); });
+  setYomi(yomi.status === 'fulfilled' ? yomi.value.words || {} : {});   // ふりがなの読み（読みこめなくても動く。そのときはふりがななし）
   S.cur = parseIds(S.cur.join(','));
 
   // QR（?card=）や共有リンク（?route=）から開いたとき
