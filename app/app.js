@@ -300,13 +300,34 @@ function zukanDetail(id) {
       <p class="zk-swipe"><b class="zk-no">${i + 1} / ${order.length}</b><span>${R('スライドで{隣|となり}の{文化財|ぶんかざい}へ')}</span></p>
       ${next ? `<button class="btn small" type="button" data-act="zgo" data-id="${next.id}" data-dir="next"><span class="pn-nm">${esc(next.name)}</span><span aria-hidden="true">›</span></button>` : '<span></span>'}
     </nav>
+    <div class="zp-mini" id="zpMini" aria-hidden="true" style="--c:${c.color}"><div class="zp-mini-in">
+      <div class="zp-mini-img">${pic(c, 'zp-mini-pic')}</div>
+      <div class="zp-mini-nm"><span class="tag">${RA(c.category)}</span><b>${R(c.name_ruby)}</b></div>
+      ${c.heritage_url ? `<a class="zp-mini-on" href="${esc(c.heritage_url)}" target="_blank" rel="noopener" tabindex="-1"><span aria-hidden="true">🏛️</span><span>${R('{文化遺産|ぶんかいさん}')}<br>オンライン</span></a>` : ''}
+    </div></div>
     <div class="dock detail-dock"><div class="dock-in">
       <a class="btn dk-map" href="${searchUrl(c)}" target="_blank" rel="noopener" aria-label="${esc(c.name)}を地図で見る"><span class="dk-ico" aria-hidden="true">📍</span><span>${R('{地図|ちず}で{見|み}る')}</span></a>
       ${S.cur.includes(c.id)
         ? `<button class="btn dk-route on" data-act="toggleDetail" data-id="${c.id}"><span class="dk-ico" aria-hidden="true">✓</span><span>${R('ルートに{入|い}れた')}<small>${R('おすと、はずします')}</small></span></button>`
         : `<button class="btn primary dk-route" data-act="toggleDetail" data-id="${c.id}"><span class="dk-ico" aria-hidden="true">＋</span><span>${R('ルートに{入|い}れる')}</span></button>`}
     </div></div>`,
+    after: zpMiniWatch,
   };
+}
+/** 大きな絵が上に流れて見えなくなったら、上に小さな帯（絵・区分・名前・文化遺産オンライン）を出す */
+let zpObs = null;
+function zpMiniWatch() {
+  if (zpObs) zpObs.disconnect();
+  const mini = $('#zpMini'), frame = document.querySelector('.zp-frame'), bar = $('#bar');
+  if (!mini || !frame || !('IntersectionObserver' in window)) return;
+  const top = bar ? bar.offsetHeight : 58;
+  mini.style.top = top + 'px';
+  zpObs = new IntersectionObserver(([e]) => {
+    const show = !e.isIntersecting && e.boundingClientRect.top < top;   // 絵が上に出ていったときだけ（下にあるときは出さない）
+    mini.classList.toggle('show', show); mini.setAttribute('aria-hidden', !show);
+    mini.querySelectorAll('a').forEach(a => a.tabIndex = show ? 0 : -1);
+  }, { rootMargin: `-${top}px 0px 0px 0px`, threshold: 0 });
+  zpObs.observe(frame);
 }
 
 /** 「どんな旅か」の箱。tripText.js（trip_text.json のテーマと文の部品）で、カードの組み合わせからタイトルと本文を作る。
