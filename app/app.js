@@ -67,7 +67,6 @@ const searchBox = (id, value, ex) => `
         <b class="badge" id="zbadge" hidden></b>
       </button>
     </div>`;
-/** くわしい画面（カード・図鑑）の上の部分：大きなイラスト・点数・区分・名前・ひとこと・説明 */
 /** くわしい画面の絵は、建物が大きく見えるように、横長のわくで切り取って見せる（絵そのものは切らない）。
  * ふつうは真ん中より少し上を中心にする。建物が真ん中にない絵だけ、中心（横%・縦%）を決めておく */
 const ART_FOCUS = {
@@ -75,18 +74,25 @@ const ART_FOCUS = {
   13: [55, 50], 15: [40, 20], 16: [40, 42], 17: [45, 68], 22: [50, 32], 23: [50, 16], 27: [40, 45], 29: [50, 18],
   30: [50, 12], 31: [55, 45], 33: [50, 8], 34: [50, 26], 36: [50, 36], 44: [68, 28], 45: [50, 30],
 };
-const artFrame = c => {
+/** 図鑑のページの上の部分（図鑑アプリのページの形）：名前と点数 → 金のわくの絵 → 場所 → ひとこと・説明 */
+const cardHead = c => {
   const [x, y] = ART_FOCUS[c.id] || [50, 44];
-  return `<div class="art-frame" style="--fx:${x}%;--fy:${y}%">${pic(c, 'detail-photo', true)}</div>`;
+  return `
+    <section class="zp-sheet" style="--c:${c.color}">
+      <header class="zp-head">
+        <div class="zp-name"><span class="tag">${RA(c.category)}</span><h2${c.name.length > 8 ? ' class="long"' : ''}>${R(c.name_ruby)}</h2></div>
+        ${pt(c)}
+      </header>
+      <figure class="zp-frame"><div class="zp-img" style="--fx:${x}%;--fy:${y}%">${pic(c, 'zp-pic', true)}
+        <figcaption class="zp-chip">${RA(c.era)}・${RA(c.use)}</figcaption></div></figure>
+      <p class="zp-meta"><span aria-hidden="true">📍</span>${RA(c.city)}<span class="zp-sep">／</span>${RA(c.region)}</p>
+      <p class="zp-catch">${RA(c.catchphrase)}</p>
+      <p class="zp-desc">${RA(c.description)}</p>
+      ${c.other_name ? `<p class="alias">${R('べつの{名前|なまえ}')}：${RA(c.other_name)}</p>` : ''}
+    </section>`;
 };
-const cardHead = c => `
-    <div class="detail-fix"><div class="df-in">
-      ${artFrame(c)}
-      <div class="df-title"><span class="tag">${RA(c.category)}</span><h2${c.name.length > 8 ? ' class="long"' : ''}>${R(c.name_ruby)}</h2></div>
-    </div></div>
-    <div class="detail-sub">${pt(c)}<p class="catch" style="--c:${c.color}">${RA(c.catchphrase)}</p></div>
-    ${c.other_name ? `<p class="alias">${R('べつの{名前|なまえ}')}：${RA(c.other_name)}</p>` : ''}
-    <p>${RA(c.description)}</p>`;
+/** 図鑑のページの、上にタブのような見出しがついた箱 */
+const zpBox = (ico, title, body, cls = '') => `<section class="zp-box ${cls}"><h3 class="zp-tab"><span aria-hidden="true">${ico}</span>${R(title)}</h3>${body}</section>`;
 
 /* ---------- ルート計算 ---------- */
 const hasGeo = c => c && c.lat != null && c.lng != null;
@@ -273,9 +279,7 @@ function zukanDetail(id) {
   return {
     title: R('カード{図鑑|ずかん}'), back: true,
     html: `${cardHead(c)}
-    ${m.more ? `<section class="zk-more"><h3>${R('もう{少|すこ}しくわしく')}</h3><p>${RA(m.more)}</p>
-      ${m.look && m.look.length ? `<h3>${R('{見|み}どころ')}</h3><ul class="zk-look">${m.look.map(t => `<li>${RA(t)}</li>`).join('')}</ul>` : ''}</section>` : ''}
-    <dl class="facts">
+    ${zpBox('🔍', 'きほんデータ', `<dl class="facts">
       ${fact('{建|た}てた{年|とし}', m.built)}
       ${fact('つくった{人|ひと}', m.by)}
       ${fact('{時代|じだい}', c.era)}
@@ -283,7 +287,9 @@ function zukanDetail(id) {
       ${fact('つくり', c.structure)}
       ${fact('ばしょ', m.address || `${c.city}（${c.region}）`, !!m.address)}
       ${m.listed && m.listed.length ? `<dt>${R('{文化財|ぶんかざい}に')}<br>${R('なった{日|ひ}')}</dt><dd>${m.listed.map(RA).join('<br>')}</dd>` : ''}
-    </dl>
+    </dl>`)}
+    ${m.more ? zpBox('📖', 'もう{少|すこ}しくわしく', `<p class="zp-text">${RA(m.more)}</p>`) : ''}
+    ${m.look && m.look.length ? zpBox('👀', '{見|み}どころ', `<ul class="zk-look">${m.look.map(t => `<li>${RA(t)}</li>`).join('')}</ul>`) : ''}
     ${c.heritage_url ? `<section class="zk-online">
       <h3>${R('もっと{知|し}りたいときは')}</h3>
       <p>${R('{文化庁|ぶんかちょう}の「{文化遺産|ぶんかいさん}オンライン」に、{正式|せいしき}な{説明|せつめい}がのっているよ。')}</p>
