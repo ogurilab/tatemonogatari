@@ -300,10 +300,14 @@ function zukanDetail(id) {
       <p class="zk-swipe"><b class="zk-no">${i + 1} / ${order.length}</b><span>${R('スライドで{隣|となり}の{文化財|ぶんかざい}へ')}</span></p>
       ${next ? `<button class="btn small" type="button" data-act="zgo" data-id="${next.id}" data-dir="next"><span class="pn-nm">${esc(next.name)}</span><span aria-hidden="true">›</span></button>` : '<span></span>'}
     </nav>
-    <div class="zp-mini" id="zpMini" aria-hidden="true" style="--c:${c.color}"><div class="zp-mini-in">
+    <div class="zp-mini" id="zpMini" aria-hidden="true" style="--c:${c.color}"><div class="zp-mini-row">
+      ${prev ? `<button class="zp-arrow" type="button" data-act="zgo" data-id="${prev.id}" data-dir="prev" tabindex="-1" aria-label="となりの文化財（${esc(prev.name)}）へ"><span aria-hidden="true">‹</span></button>` : '<span class="zp-arrow off"></span>'}
+      <div class="zp-mini-in">
       <div class="zp-mini-img">${pic(c, 'zp-mini-pic')}</div>
       <div class="zp-mini-nm"><span class="tag">${RA(c.category)}</span><b>${R(c.name_ruby)}</b></div>
       ${c.heritage_url ? `<a class="zp-mini-on" href="${esc(c.heritage_url)}" target="_blank" rel="noopener" tabindex="-1"><span aria-hidden="true">🏛️</span><span>${R('{文化遺産|ぶんかいさん}')}<br>オンライン</span></a>` : ''}
+      </div>
+      ${next ? `<button class="zp-arrow" type="button" data-act="zgo" data-id="${next.id}" data-dir="next" tabindex="-1" aria-label="となりの文化財（${esc(next.name)}）へ"><span aria-hidden="true">›</span></button>` : '<span class="zp-arrow off"></span>'}
     </div></div>
     <div class="dock detail-dock"><div class="dock-in">
       <a class="btn dk-map" href="${searchUrl(c)}" target="_blank" rel="noopener" aria-label="${esc(c.name)}を地図で見る"><span class="dk-ico" aria-hidden="true">📍</span><span>${R('{地図|ちず}で{見|み}る')}</span></a>
@@ -314,18 +318,21 @@ function zukanDetail(id) {
     after: zpMiniWatch,
   };
 }
-/** 大きな絵が上に流れて見えなくなったら、上に小さな帯（絵・区分・名前・文化遺産オンライン）を出す */
+/** 大きな絵が上に流れて見えなくなったら、下の「地図で見る・ルートに入れる」のすぐ上に、小さな帯（絵・区分・名前・文化遺産オンライン）を出す。
+ * 左右の矢印は、スライドで隣の文化財へ行けることの目じるし（おしても移れる） */
 let zpObs = null;
 function zpMiniWatch() {
   if (zpObs) zpObs.disconnect();
   const mini = $('#zpMini'), frame = document.querySelector('.zp-frame'), bar = $('#bar');
   if (!mini || !frame || !('IntersectionObserver' in window)) return;
-  const top = bar ? bar.offsetHeight : 58;
-  mini.style.top = top + 'px';
+  const top = bar ? bar.offsetHeight : 58, dock = document.querySelector('.detail-dock');
+  const place = () => { if (dock) mini.style.bottom = Math.max(0, innerHeight - dock.getBoundingClientRect().top) + 'px'; };
+  place(); addEventListener('resize', place);
   zpObs = new IntersectionObserver(([e]) => {
     const show = !e.isIntersecting && e.boundingClientRect.top < top;   // 絵が上に出ていったときだけ（下にあるときは出さない）
     mini.classList.toggle('show', show); mini.setAttribute('aria-hidden', !show);
-    mini.querySelectorAll('a').forEach(a => a.tabIndex = show ? 0 : -1);
+    if (show) place();
+    mini.querySelectorAll('a, button').forEach(a => a.tabIndex = show ? 0 : -1);
   }, { rootMargin: `-${top}px 0px 0px 0px`, threshold: 0 });
   zpObs.observe(frame);
 }

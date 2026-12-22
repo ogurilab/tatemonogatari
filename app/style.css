@@ -684,18 +684,29 @@ span.sc-cb { opacity: .45; }
 .sc-bpanel .sc-hint { margin: 8px 0 0; }
 .nav-go { margin: 4px 0 14px; }
 
-/* 図鑑のページ：大きな絵が見えなくなったら、上に小さな帯で「絵・区分・名前・文化遺産オンライン」を残す */
-.zp-mini { position: fixed; left: 0; right: 0; z-index: 9; padding: 6px 12px 0; pointer-events: none;
-  opacity: 0; transform: translateY(-12px); transition: opacity .18s, transform .18s; }
-.zp-mini.show { opacity: 1; transform: none; pointer-events: auto; }
-@media (prefers-reduced-motion: reduce) { .zp-mini { transition: none; } }
-.zp-mini-in { max-width: 608px; margin: 0 auto; display: flex; align-items: center; gap: 10px; padding: 6px 8px;
-  background: #fffcf4; border: 1px solid #ecdcb8; border-left: 5px solid var(--c); border-radius: 14px; box-shadow: 0 4px 12px rgba(31, 51, 80, .16); }
+/* 図鑑のページ：大きな絵が見えなくなったら、下のボタンのすぐ上に、小さな帯で「絵・区分・名前・文化遺産オンライン」を残す。
+   帯は真ん中にそろえ、左右に「スライドで隣へ」の矢印を置く */
+.zp-mini { position: fixed; left: 0; right: 0; z-index: 9; padding: 0 8px 6px; pointer-events: none;
+  opacity: 0; transform: translateY(12px); transition: opacity .18s, transform .18s; }
+.zp-mini.show { opacity: 1; transform: none; }
+.zp-mini.show .zp-mini-row > * { pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { .zp-mini { transition: none; } .zp-mini.show .zp-arrow span { animation: none; } }
+.zp-mini-row { max-width: 560px; margin: 0 auto; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.zp-mini-in { flex: 0 1 420px; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px 8px;
+  background: #fffcf4; border: 1px solid #ecdcb8; border-bottom: 4px solid var(--c); border-radius: 14px; box-shadow: 0 4px 14px rgba(31, 51, 80, .2); }
+.zp-arrow { flex: none; width: 34px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px;
+  background: rgba(255, 252, 244, .92); box-shadow: 0 2px 8px rgba(31, 51, 80, .16); color: var(--navy); font-size: 30px; line-height: 1; cursor: pointer; }
+.zp-arrow.off { visibility: hidden; }
+.zp-mini.show .zp-arrow span { display: block; animation: zp-nudge 1.6s ease-in-out 2; }
+.zp-mini.show .zp-arrow[data-dir="prev"] span { --dx: -4px; }
+.zp-mini.show .zp-arrow[data-dir="next"] span { --dx: 4px; }
+@keyframes zp-nudge { 50% { transform: translateX(var(--dx)); } }   /* 左右に少し動いて、スライドできることを知らせる */
 .zp-mini-img { flex: none; width: 64px; height: 48px; padding: 3px; border-radius: 6px; background: linear-gradient(135deg, #f1d48f, #c9923f 45%, #f3dca0); }
 .pic.zp-mini-pic { width: 100%; height: 100%; object-fit: cover; border-radius: 3px; border: 0; box-shadow: none; margin: 0; }
 .zp-mini-nm { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
 .zp-mini-nm .tag { font-size: 11px; line-height: 1.5; padding: 0 6px; }
 .zp-mini-nm b { max-width: 100%; padding-top: .3em; font-size: 16px; line-height: 1.4; color: var(--navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.zp-mini-on { flex: none; display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 4px 10px; border-radius: 10px;
+.zp-mini-on { flex: none; display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 4px 8px; border-radius: 10px;
   background: var(--navy); color: #fff; font-size: 12px; font-weight: 700; line-height: 1.3; text-decoration: none; }
 .zp-mini-on rt { color: rgba(255, 255, 255, .85); }
+body[data-page="zukan"] main:has(.zp-mini) { padding-bottom: calc(170px + var(--tabs) + env(safe-area-inset-bottom)); }   /* 下の帯の分も、文を上げて読めるように */
