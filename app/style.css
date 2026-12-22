@@ -711,7 +711,7 @@ span.sc-cb { opacity: .45; }
 .zp-mini-on rt { color: rgba(255, 255, 255, .85); }
 body[data-page="zukan"] main:has(.zp-mini) { padding-bottom: calc(170px + var(--tabs) + env(safe-area-inset-bottom)); }   /* 下の帯の分も、文を上げて読めるように */
 
-/* 上の帯は、画面の上に止めておく。スクロールしても、いちばん上で引っぱっても（iPhone のはね返り）、帯は動かない */
-html, body { overscroll-behavior-y: none; }
+/* 上の帯は、画面の上に止めておく。スクロールしても、いちばん上で引っぱっても、帯は動かない。
+   引っぱって再読み込みはできるように、はね返りは止めない（止めると再読み込みもできなくなる） */
 .bar { position: fixed; top: 0; left: 0; right: 0; }
 body { padding-top: calc(58px + env(safe-area-inset-top)); }
