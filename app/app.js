@@ -108,7 +108,7 @@ function dirUrl(origin, dests, mode) {
   if (origin) p.set('origin', origin);
   p.set('destination', dests[dests.length - 1]);
   if (dests.length > 1) p.set('waypoints', dests.slice(0, -1).join('|'));
-  p.set('travelmode', mode);
+  if (mode) p.set('travelmode', mode);   // 指定しないときは、のりものは Googleマップで選ぶ
   return 'https://www.google.com/maps/dir/?' + p.toString();
 }
 const searchUrl = c => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place(c));
@@ -318,8 +318,7 @@ VIEWS.route = (kind, arg) => {
   const editable = !kind || kind === 'cur';
   const allGeo = ids.length > 1 && ids.every(id => hasGeo(BYID.get(id)));
   const total = ids.reduce((a, id) => a + BYID.get(id).points, 0);
-  const segs = segments(ids, S.pref.fromHere, S.pref.mode);
-  const modes = [['transit', '🚃 電車・バス'], ['driving', '🚗 車'], ['walking', '🚶 歩き']];
+  const segs = segments(ids, false, null);   // 1枚目の建物から出発。のりものは Googleマップの方で選ぶ
 
   if (!ids.length) return {
     title: R('ルートの{確認|かくにん}'), back: false,
@@ -337,7 +336,7 @@ VIEWS.route = (kind, arg) => {
           ${editable ? `<button class="ibtn" data-act="up" data-i="${i}" ${i === 0 ? 'disabled' : ''} aria-label="上へ">▲</button>
           <button class="ibtn" data-act="down" data-i="${i}" ${i === ids.length - 1 ? 'disabled' : ''} aria-label="下へ">▼</button>
           <button class="ibtn" data-act="remove" data-i="${i}" aria-label="けす">✕</button>` : ''}
-          <a class="ibtn go" href="${legUrl(ids, i, S.pref.mode)}" target="_blank" rel="noopener" aria-label="${i === 0 ? '' : `${i}ばんから`}${esc(c.name)}への行き方">${R('{行|い}き{方|かた} ›')}</a>
+          <a class="ibtn go" href="${legUrl(ids, i, null)}" target="_blank" rel="noopener" aria-label="${i === 0 ? '' : `${i}ばんから`}${esc(c.name)}への行き方">${R('{行|い}き{方|かた} ›')}</a>
         </div>
       </div>
     </li>`;
@@ -355,16 +354,11 @@ VIEWS.route = (kind, arg) => {
       : `<p class="note">${R('{近|ちか}い{順|じゅん}に{並|なら}べる{機能|きのう}は、{場所|ばしょ}のデータが{入|はい}ったら{使|つか}えるよ。いまは{選|えら}んだ{順|じゅん}。▲▼で{入|い}れかえてね。')}</p>`) : ''}
     <ol class="stops">${ids.map(stop).join('')}</ol>
 
-    <section class="panel">
-      <h3>${R('Googleマップで{案内|あんない}')}</h3>
-      <div class="seg" role="group" aria-label="のりもの">${modes.map(([v, l]) => `<button data-act="mode" data-v="${v}" aria-pressed="${S.pref.mode === v}">${l}</button>`).join('')}</div>
-      <label class="toggle"><input type="checkbox" data-act="fromHere" ${S.pref.fromHere ? 'checked' : ''}><span>${R('{今|いま}いる{場所|ばしょ}から{出発|しゅっぱつ}')}</span></label>
-      <div class="stack" style="margin-top:8px">
+    <section class="nav-go">
+      <div class="stack">
         ${segs.map((s, k) => `<a class="btn primary" href="${s.url}" target="_blank" rel="noopener"><span class="ico">🧭</span>${segs.length > 1 ? `${k + 1}つめの区間（${s.from ? s.from : '今いる場所'}→${s.to}）` : R('{案内|あんない}をはじめる')}</a>`).join('')}
       </div>
       ${segs.length > 1 ? `<p class="note">${R('{一度|いちど}に{寄|よ}れるのは9か{所|しょ}までなので、{区間|くかん}に{分|わ}けたよ。')}</p>` : ''}
-      ${S.pref.mode === 'transit' && ids.length > 2 ? `<p class="note">${R('{電車|でんしゃ}・バスでは、{寄|よ}り{道|みち}つきの{案内|あんない}が{出|で}ないことがあるよ。そのときは、それぞれの「{行|い}き{方|かた}」を{使|つか}ってね。')}</p>` : ''}
-      <p class="muted" style="font-size:13px">${R('{今|いま}いる{場所|ばしょ}は、このアプリからは{送|おく}りません（Googleマップが{調|しら}べます）。')}</p>
     </section>
 
     <button class="btn" data-act="share" data-ids="${ids.join(',')}" style="width:100%"><span class="ico">📤</span>${R('{共有|きょうゆう}')}</button>
@@ -561,8 +555,6 @@ const ACT = {
   down(el) { const i = +el.dataset.i; [S.cur[i + 1], S.cur[i]] = [S.cur[i], S.cur[i + 1]]; saveCur(); rerender(); },
   remove(el) { const c = BYID.get(S.cur[+el.dataset.i]); S.cur.splice(+el.dataset.i, 1); saveCur(); toast(`${esc(c.name)}をはずしたよ`); rerender(); },
   clear() { if (confirm('ルートのカードをぜんぶ消しますか？')) { S.cur = []; saveCur(); S.months = {}; saveMonths(); rerender(); } },
-  mode(el) { S.pref.mode = el.dataset.v; savePref(); rerender(); },
-  fromHere(el) { S.pref.fromHere = el.checked; savePref(); rerender(); },
   sort() {
     const done = start => { S.cur = nearestOrder(S.cur, start); saveCur(); toast(start ? '今いる場所から近い順にしたよ' : '1まい目から近い順にしたよ'); rerender(); };
     if (!navigator.geolocation) return done(null);
