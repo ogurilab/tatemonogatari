@@ -997,6 +997,7 @@ const WOOD = ['#e2b37c', '#c08a52', '#8f5f33'];   // 木質フィラメントの
  * 丸い台・丸い柄・六角柱の持ち手。持ち手の側面の丸いくぼみに、その人の色のレジン。
  * 下から見上げる角度にして、台の下の面はその人の色、点数は白で抜く。数字が読みやすいように、かたむきは小さく、面は大きく見せる */
 function scPiece(k, total = null, tilt = true) {   // tilt=false：あそびかた用のまっすぐ立った駒
+  if (!tilt) return scPieceSide(k);
   const c = SC_CSS[k], d = shade(c, .7), n = String(total).length, fs = n > 2 ? 32 : 42;   // 1けたも2けたも同じ大きさの字
   const LINE = '#4a2e14', O = `stroke="${LINE}" stroke-width="1.6" stroke-linejoin="round"`;   // 形がわかるように、外のふちに線
   const K = .8, Y = v => f(32 + (v - 32) * .72), f = v => +v.toFixed(2);
@@ -1020,6 +1021,22 @@ function scPiece(k, total = null, tilt = true) {   // tilt=false：あそびか�
       <ellipse cx="0" cy="32" rx="34.6" ry="${f(34.6 * K)}" fill="${c}" ${O}/>
       ${total == null ? '' : `<text transform="translate(0 33) scale(1 .82)" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" letter-spacing="-1" fill="#fff">${total}</text>`}
     </g>
+  </svg>`;
+}
+// あそびかた用：真横から見た駒（傾けない）。STLの寸法（mm）を 2.88 倍して描く
+function scPieceSide(k) {
+  const c = SC_CSS[k], s = 2.88, f = v => +v.toFixed(2), y = z => f(50 - z * s);
+  const LINE = '#4a2e14', O = `stroke="${LINE}" stroke-width="1.6" stroke-linejoin="round"`;
+  const box = (r, z0, z1, rr = 2) => `<rect x="${f(-r * s)}" y="${y(z1)}" width="${f(2 * r * s)}" height="${f((z1 - z0) * s)}" rx="${rr}" fill="${WOOD[1]}" ${O}/>
+    <rect x="${f(-r * s + 2.5)}" y="${f(y(z1) + 2)}" width="${f(r * s * .45)}" height="${f((z1 - z0) * s - 4)}" rx="1.5" fill="${WOOD[0]}" opacity=".7"/>`;
+  const R = 8.08 * s, yt = y(34.4), yb = y(24), ym = f((yt + yb) / 2);   // 六角柱：平らな面が手前
+  const face = (x0, x1, fill) => `<rect x="${f(x0)}" y="${yt}" width="${f(x1 - x0)}" height="${f(yb - yt)}" fill="${fill}" ${O}/>`;
+  const dimple = (cx, rx) => `<ellipse cx="${f(cx)}" cy="${ym}" rx="${f(rx)}" ry="7.8" fill="${c}" stroke="${LINE}" stroke-width="1.2"/><ellipse cx="${f(cx - rx * .3)}" cy="${f(ym - 3.2)}" rx="${f(rx * .35)}" ry="2" fill="#fff" opacity=".45"/>`;
+  return `<svg class="sc-piece" viewBox="-44 -54 88 110" aria-hidden="true">
+    <ellipse cx="0" cy="51.5" rx="40" ry="3" fill="rgba(31,51,80,.16)"/>
+    ${box(5, 8, 24.5, 1)}${box(10, 4.5, 8.4)}${box(12.5, 0, 5, 3)}
+    ${face(-R, -R / 2, WOOD[0])}${face(-R / 2, R / 2, WOOD[1])}${face(R / 2, R, shade(WOOD[1], .85))}
+    ${dimple(-R * .75, 3.4)}${dimple(0, 7.8)}${dimple(R * .75, 3.4)}
   </svg>`;
 }
 /** edit: 入力の欄も作り直すか（人を切りかえたとき）。打っている途中は結果だけ書きかえる */
