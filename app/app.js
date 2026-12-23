@@ -1298,3 +1298,30 @@ async function init() {
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 init();
+
+/* ---------- 引っぱって再読み込み：いちばん上で下に引っぱって、はなすと読みこみ直す（上の帯は動かさない） ---------- */
+(() => {
+  const PULL = 80;   // これだけ引っぱると読みこむ
+  const el = document.createElement('div'); el.className = 'ptr'; el.setAttribute('aria-hidden', 'true'); el.textContent = '↻'; document.body.append(el);
+  let y0 = null, dy = 0;
+  const show = d => { const k = Math.min(d / PULL, 1); el.style.opacity = k; el.style.transform = `translateY(${-30 + k * 40}px) rotate(${d * 3}deg)`; el.classList.toggle('go', d >= PULL); };
+  const hide = () => { el.style.transition = 'opacity .2s, transform .2s'; el.style.opacity = 0; el.style.transform = 'translateY(-30px)'; setTimeout(() => { el.style.transition = ''; }, 220); };
+  addEventListener('touchstart', e => {
+    y0 = null; dy = 0;
+    if (e.touches.length !== 1 || scrollY > 0 || document.querySelector('dialog[open]')) return;
+    y0 = e.touches[0].clientY;
+  }, { passive: true });
+  addEventListener('touchmove', e => {
+    if (y0 == null) return;
+    dy = (e.touches[0].clientY - y0) * 0.5;
+    if (dy <= 0 || scrollY > 0) { if (dy < 0) y0 = null; show(0); return; }
+    show(dy);
+  }, { passive: true });
+  addEventListener('touchend', () => {
+    if (y0 == null) return;
+    y0 = null;
+    if (dy >= PULL) { el.classList.add('spin'); el.style.transform = 'translateY(10px)'; location.reload(); }
+    else hide();
+    dy = 0;
+  });
+})();
