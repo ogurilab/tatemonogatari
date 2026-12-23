@@ -981,12 +981,93 @@ VIEWS.score = () => {
     title: R('{点数|てんすう}の{計算|けいさん}'), back: false,
     html: `
   <div id="scLead" aria-live="polite"></div>
+  <div class="row sc-photo-btns">
+    <label class="btn primary" style="cursor:pointer"><span class="ico">📷</span>${R('{盤面|ばんめん}を{撮|と}って{計算|けいさん}')}<input type="file" accept="image/*" capture="environment" class="sc-photo-in" hidden></label>
+    <label class="btn" style="cursor:pointer"><span class="ico">🖼️</span>${R('アルバム')}<input type="file" accept="image/*" class="sc-photo-in" hidden></label>
+  </div>
+  <div id="scPhoto"></div>
   <div class="sc-tabs" id="scTabs" role="tablist"></div>
   <section class="panel sc-edit" id="scEdit"></section>
   <section class="panel sc-bpanel" id="scBonus"></section>
   <button class="btn ghost" data-act="scReset" style="width:100%">${R('ぜんぶ0にもどす')}</button>`,
-    after() { renderScore(true); },
+    after() {
+      renderScore(true);
+      document.querySelectorAll('.sc-photo-in').forEach(i => i.addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) scReadBoard(f); }));
+      if (scBoard.res) scBoardRender();
+    },
   };
+};
+
+/* ---------- 盤面の写真から、まとめて計算 ----------
+ * ゲームの終わりの盤面を真上から1まい撮る。表向きのカードのわくの色で点数、のっているスタンプのいちばん強い数字の色で持ち主を決め、
+ * 人ごとに「何点のカードを何まい」を数える。スタンプがいちばん多いカードの持ち主に +3点（同じ数のカードの持ち主が2人以上なら、選んでもらう） */
+const scBoard = { res: null };
+async function scReadBoard(file) {
+  const out = $('#scPhoto'); if (!out) return;
+  out.innerHTML = `<p class="scan-status" id="scStep">${R('{準備|じゅんび}しているよ…')}</p>`;
+  try {
+    const res = await PhotoReader.readBoard(file, step => { const el = $('#scStep'); if (el) el.textContent = step + '…'; });
+    scBoard.res = res;
+    if ($('#scPhoto')) scBoardRender();
+  } catch (e) {
+    console.error(e);
+    out.innerHTML = `<p class="note">${R('{読|よ}みこめなかったよ。もう{一度|いちど}{撮|と}ってみてね。')}</p>`;
+  }
+}
+function scBoardImage(res) {
+  const { canvas, cards } = res;
+  const c = document.createElement('canvas'), k = Math.min(1, 900 / canvas.width);
+  c.width = canvas.width * k; c.height = canvas.height * k;
+  const x = c.getContext('2d'); x.drawImage(canvas, 0, 0, c.width, c.height);
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  for (const cd of cards) {
+    const { card } = cd, s = card.side * k;
+    x.save(); x.translate(card.cx * k, card.cy * k); x.rotate(card.angle);
+    if (cd.back) { x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(-s / 2, -s / 2, s, s); x.restore(); continue; }
+    x.lineWidth = cd.owner ? Math.max(4, s * 0.07) : 2; x.strokeStyle = cd.owner ? SC_CSS[cd.owner] || '#fff' : 'rgba(255,255,255,.7)';
+    x.strokeRect(-s / 2, -s / 2, s, s);
+    if (cd.owner) { x.lineWidth = 1.5; x.strokeStyle = '#fff'; x.strokeRect(-s / 2 + x.lineWidth, -s / 2 + 1.5, s - 3, s - 3); }
+    // 点数（わくの色から読んだもの）
+    const r = Math.max(9, s * 0.14);
+    x.fillStyle = cd.pconf < 0.5 ? '#ffd400' : '#fff'; x.beginPath(); x.arc(-s / 2 + r * 1.1, -s / 2 + r * 1.1, r, 0, 7); x.fill();
+    x.fillStyle = '#222'; x.font = `bold ${r * 1.3}px sans-serif`; x.fillText(cd.points ? String(cd.points) : '?', -s / 2 + r * 1.1, -s / 2 + r * 1.1 + 1);
+    x.restore();
+  }
+  return c.toDataURL('image/jpeg', 0.85);
+}
+function scBoardRender() {
+  const out = $('#scPhoto'), res = scBoard.res; if (!out || !res) return;
+  const owned = res.cards.filter(c => c.owner);
+  if (!owned.length) {
+    out.innerHTML = `<p class="note">${R('スタンプがのったカードが{見|み}つからなかったよ。{盤面|ばんめん}ぜんぶが{入|はい}るように、{真上|まうえ}から{明|あか}るい{所|ところ}で{撮|と}ってみてね。')}</p>`;
+    return;
+  }
+  const ks = SC_COLORS.filter(k => res.counts[k]);
+  const other = Object.keys(res.counts).filter(k => !SC_COLORS.includes(k));
+  const unsure = owned.filter(c => !c.points || c.pconf < 0.5).length;
+  const tie = res.most.length > 1;
+  out.innerHTML = `<section class="panel sc-board">
+    <h3>${R('{盤面|ばんめん}から{読|よ}んだ{結果|けっか}')}</h3>
+    <img class="photo-overview" src="${scBoardImage(res)}" alt="読みとった盤面">
+    <p class="muted" style="font-size:13px;margin:6px 0">${R('わくの{色|いろ}＝{持|も}ち{主|ぬし}、{左上|ひだりうえ}の{数字|すうじ}＝カードの{点数|てんすう}。{黄色|きいろ}い{丸|まる}は{自信|じしん}がないところ。')}</p>
+    <ul class="sc-board-sum">${ks.map(k => { const c = res.counts[k]; return `<li style="--c:${SC_CSS[k]}"><b>${SC_LABEL[k]}</b><span>${c.map((n, i) => n ? `${i + 1}${R('{点|てん}')}×${n}` : '').filter(Boolean).join('　') || R('なし')}</span></li>`; }).join('')}</ul>
+    <p class="muted" style="margin:4px 0">${res.most.length === 1 ? R(`+3{点|てん}：${SC_LABEL[res.most[0]] || res.most[0]}（スタンプ${res.maxStamps}こ）`) : tie ? R(`+3{点|てん}：スタンプ${res.maxStamps}このカードが{何|なん}まいかあるので、{下|した}で{選|えら}んでね`) : ''}</p>
+    ${unsure ? `<p class="note">${R(`{点数|てんすう}に{自信|じしん}がないカードが${unsure}まいあるよ。{入|い}れたあとで、たしかめてね。`)}</p>` : ''}
+    ${other.length ? `<p class="note">${R('4{色|しょく}のほかの{色|いろ}のスタンプがあったよ。その{分|ぶん}は{入|い}れないよ。')}</p>` : ''}
+    <div class="row"><button class="btn" data-act="scBoardCancel">${R('やめる')}</button><button class="btn primary" data-act="scBoardApply">${R('この{結果|けっか}を{入|い}れる')}</button></div>
+  </section>`;
+}
+ACT.scBoardCancel = () => { scBoard.res = null; const o = $('#scPhoto'); if (o) o.innerHTML = ''; };
+ACT.scBoardApply = () => {
+  const res = scBoard.res; if (!res) return;
+  if (SC_COLORS.some(k => SC.n[k].c.some(n => n > 0)) && !confirm('いま入っている枚数を、写真の結果で置きかえますか？')) return;
+  SC_COLORS.forEach(k => { SC.n[k] = scBlank(); if (res.counts[k]) SC.n[k].c = res.counts[k].map((n, i) => Math.min(n, scMax(i))); });
+  SC.most = res.most.length === 1 && SC_COLORS.includes(res.most[0]) ? res.most[0] : '';
+  const first = SC_COLORS.find(k => res.counts[k]); if (first) SC.sel = first;
+  saveScore(); scBoard.res = null;
+  const o = $('#scPhoto'); if (o) o.innerHTML = '';
+  renderScore(true);
+  toast(res.most.length > 1 ? '入れたよ。+3点の人を選んでね' : '写真の結果を入れたよ');
 };
 
 /** 色を暗くする（駒の横の面の影） */

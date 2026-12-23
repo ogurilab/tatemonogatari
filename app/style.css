@@ -750,3 +750,9 @@ body { padding-top: calc(58px + env(safe-area-inset-top)); }
 .rorder-i b { font-size: 14px; color: var(--navy); }
 .rorder-i .sc-piece { width: 54px; height: auto; }
 .rorder-ar { font-size: 20px; color: var(--navy); padding-bottom: 18px; }
+
+/* 計算：盤面の写真から */
+.sc-photo-btns { margin: 0 0 4px; }
+.sc-board .row { margin-top: 10px; }
+.sc-board-sum { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; }
+.sc-board-sum li { display: grid; grid-template-columns: 56px 1fr; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 10px; background: var(--bg); border-left: 6px solid var(--c); font-size: 15px; }

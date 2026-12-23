@@ -1,0 +1,24 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>盤面の計算の読み取りテスト</title>
+<style>body{font-family:sans-serif;margin:12px;background:#f6ecd6}pre{white-space:pre-wrap;font-size:13px}</style></head><body>
+<h1>盤面の計算の読み取りテスト（開発用）</h1>
+<p>samples/board/ の board*.jpg（make_board.swift で作った試験写真）と正解の表で、人ごとの点数別まい数と +3点の人をくらべる。</p>
+<button id="go">テストする</button><pre id="log"></pre>
+<script src="../matcher.js"></script><script src="../dots.js"></script><script src="../photoreader.js"></script>
+<script>
+const FILES=['board1_4人','board2_3人','board3_2人','board4_4人','board5_3人_むずかしめ','board6_4人_むずかしめ'];
+async function EVAL(files=FILES){ const out=[];
+ for(const f of files){
+  const txt=(await (await fetch('samples/board/'+encodeURIComponent(f+'_正解.txt'),{cache:'no-store'})).text()).trim().split('\n');
+  const truth={}; let i=1; for(;i<txt.length&&txt[i].includes('\t')&&!txt[i].startsWith('+3');i++){const p=txt[i].split('\t'); truth[p[0]]=p.slice(1).map(Number);}
+  const most=(txt[i]||'').split('\t')[1]||'';
+  const cells=txt.slice(txt.indexOf('マス\tカード\t点\t持ち主\tスタンプ')+1).map(l=>l.split('\t'));
+  const blob=await (await fetch('samples/board/'+encodeURIComponent(f+'.jpg'))).blob();
+  const t0=performance.now(); const res=await PhotoReader.readBoard(new File([blob],'b.jpg',{type:'image/jpeg'})); const ms=Math.round(performance.now()-t0);
+  const nBack=res.cards.filter(c=>c.back).length, nUp=res.cards.length-nBack, nSt=res.cards.reduce((a,c)=>a+c.discs.length,0), tSt=cells.reduce((a,c)=>a+c[4].split(',').length,0);
+  const diff=[]; for(const k of new Set([...Object.keys(truth),...Object.keys(res.counts)])){const a=truth[k]||[0,0,0,0,0,0], b=res.counts[k]||[0,0,0,0,0,0]; if(a.join()!==b.join()) diff.push(`${k} 正解[${a}] 読み[${b}]`);}
+  out.push(`${f}: カード${res.cards.length}/49（裏${nBack}・表${nUp}） スタンプ${nSt}/${tSt} ${ms}ms  +3点 正解${most} 読み${res.most.join(',')}  ${diff.length?'ちがい: '+diff.join(' ／ '):'人ごとのまい数 全部一致'}`);
+ }
+ return out.join('\n');}
+document.getElementById('go').onclick=async()=>{document.getElementById('log').textContent='…'; document.getElementById('log').textContent=await EVAL();};
+</script></body></html>

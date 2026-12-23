@@ -67,16 +67,24 @@ const PhotoReader = (() => {
   }
 
   /* ---------- 机の色・形の道具 ---------- */
-  function tableColor(px, w, h) {
-    // いちばん多い色（机）を、粗いヒストグラムで
+  function tableColor(px, w, h) { return tableColors(px, w, h, 1)[0]; }
+  /** 多い色の上から k こ（たがいに似ていない色）。盤面では裏向きのカードの紺色がいちばん多いこともあるので、いくつか試す */
+  function tableColors(px, w, h, k = 4) {
     const bins = new Map();
     for (let y = 0; y < h; y += 3) for (let x = 0; x < w; x += 3) {
-      const i = (y * w + x) * 4, k = (px[i] >> 4) << 8 | (px[i + 1] >> 4) << 4 | (px[i + 2] >> 4);
-      bins.set(k, (bins.get(k) || 0) + 1);
+      const i = (y * w + x) * 4, b = (px[i] >> 4) << 8 | (px[i + 1] >> 4) << 4 | (px[i + 2] >> 4);
+      bins.set(b, (bins.get(b) || 0) + 1);
     }
-    let bk = 0, bn = 0; for (const [k, n] of bins) if (n > bn) { bn = n; bk = k; }
-    // そのビンに近い色の平均
-    const c0 = [((bk >> 8) & 15) * 16 + 8, ((bk >> 4) & 15) * 16 + 8, (bk & 15) * 16 + 8];
+    const out = [];
+    for (const [bk] of [...bins].sort((a, b) => b[1] - a[1])) {
+      const c0 = [((bk >> 8) & 15) * 16 + 8, ((bk >> 4) & 15) * 16 + 8, (bk & 15) * 16 + 8];
+      if (out.some(c => Math.abs(c[0] - c0[0]) + Math.abs(c[1] - c0[1]) + Math.abs(c[2] - c0[2]) < 70)) continue;
+      out.push(avgNear(px, w, h, c0));
+      if (out.length >= k) break;
+    }
+    return out;
+  }
+  function avgNear(px, w, h, c0) {
     let r = 0, g = 0, b = 0, m = 0;
     for (let y = 0; y < h; y += 3) for (let x = 0; x < w; x += 3) {
       const i = (y * w + x) * 4;
@@ -236,7 +244,7 @@ const PhotoReader = (() => {
   const IN_PTS = [[0, 0], ...ringPts(0.2, 8), ...ringPts(0.4, 12, 0.5), ...ringPts(0.6, 16), ...ringPts(0.78, 20, 0.5)];
   const RIM_PTS = ringPts(0.965, 28), OUT_PTS = [...ringPts(1.12, 24), ...ringPts(1.24, 24, 0.5), ...ringPts(1.38, 24)];   // 板のすぐ外（影は片側だけなので、一部が暗くても大丈夫）
   /** カードの中で「同じ色の丸い板」を探す。板の色＝中の色の中央値（模様は板の約24%なので、中央値は板の色になる） */
-  function findDisc(px, w, h, card) {
+  function findDisc(px, w, h, card, multi = 0) {   // multi>0：重ならない板を multi こまで、よい順に返す（盤面の計算用）
     const N = 160, ci = cardImage(px, w, h, card, N), { R, G, B, M, o } = ci;
     const at = (x, y, out) => {   // x, y はカードの左上を 0 とした座標（カードの外は机）
       x = Math.max(0, Math.min(M - 1.001, x + o)); y = Math.max(0, Math.min(M - 1.001, y + o));
@@ -284,8 +292,8 @@ const PhotoReader = (() => {
     const quick = picks.map(p0 => { const p = refine(p0, 2); let wv = -1, wa = 0; for (let deg = 0; deg < 360; deg += 10) { const c = waveQ(p, deg * Math.PI / 180); if (c > wv) { wv = c; wa = deg; } } return { ...p, wv, wa, total: p.s + 2.5 * wv }; });
     quick.sort((p, q) => q.total - p.total);
     // 3) 上位30は、角度・位置・大きさを1つずつ少しずつ動かして、波の模様がいちばん合う所を探す
-    let best = null;
-    for (const q of quick.slice(0, 30)) {
+    let best = null; const found = [];
+    for (const q of quick.slice(0, multi ? 40 : 30)) {
       let b = { ...q, wv: -1 };
       const tryP = (p, a) => { const c = waveM(p, a * Math.PI / 180); if (c > b.wv) b = { ...b, cx: p.cx, cy: p.cy, r: p.r, wv: c, wa: a }; };
       for (let deg = q.wa - 10; deg <= q.wa + 10; deg += 5) tryP(q, deg);
@@ -301,13 +309,24 @@ const PhotoReader = (() => {
       const v = discPatch(at, { cx: b.cx, cy: b.cy, r: b.r, rgb: sc.col }, b.wa * Math.PI / 180);
       const dg = Math.max(...TPL.nums.map(tz => corrZ(v, TPL.digit, tz)));
       b = { ...b, s: sc.s, col: sc.col, dg, total: sc.s + 3 * b.wv + 2 * dg };
+      found.push(b);
       if (!best || b.total > best.total) best = b;
     }
-    if (!best || best.wv < 0.4) return null;   // 波の模様がはっきりしない＝スタンプではない
     // カード座標 → 写真の座標
-    const c = Math.cos(card.angle), s = Math.sin(card.angle), u = best.cx / N - 0.5, v = best.cy / N - 0.5;
-    return { cx: card.cx + (u * c - v * s) * card.side, cy: card.cy + (u * s + v * c) * card.side, r: best.r / N * card.side,
-      ratio: best.r / N, rgb: best.col, color: discColor(best.col), fit: best.s, wv: best.wv, white: 1, paper: null };
+    const toPhoto = b => { const c = Math.cos(card.angle), s = Math.sin(card.angle), u = b.cx / N - 0.5, v = b.cy / N - 0.5;
+      return { cx: card.cx + (u * c - v * s) * card.side, cy: card.cy + (u * s + v * c) * card.side, r: b.r / N * card.side,
+        ratio: b.r / N, rgb: b.col, color: discColor(b.col), fit: b.s, wv: b.wv, total: b.total, white: 1, paper: null }; };
+    if (multi) {
+      const keep = [];
+      for (const b of found.sort((p, q) => q.total - p.total)) {
+        if (b.wv < 0.4) continue;
+        if (keep.some(k => Math.hypot(k.cx - b.cx, k.cy - b.cy) < (k.r + b.r) * 0.8)) continue;   // スタンプは重ねずにならべるので、重なる候補は同じ板
+        keep.push(b); if (keep.length >= multi) break;
+      }
+      return keep.map(toPhoto);
+    }
+    if (!best || best.wv < 0.4) return null;   // 波の模様がはっきりしない＝スタンプではない
+    return toPhoto(best);
   }
   /** 円の投票（ハフ変換）。カードの画像（M×M、カードの左上は o）から、板らしい円（中心・半径）を票の多い順に返す */
   function houghCircles(R, G, B, M, o, N) {
@@ -448,6 +467,133 @@ const PhotoReader = (() => {
     return { canvas, items, table };
   }
   const tick = () => new Promise(r => setTimeout(r, 0));
+
+  /* ---------- 点数の計算：ゲームの終わりの盤面（7×7）をまとめて読む ----------
+   * 1) カードを探す（机の色の候補をいくつか試す）
+   * 2) 裏向きのカードは飛ばす。表向きのカードは、わくの色で何点かを決める（観光バスは灰色＝1点）
+   * 3) カードの上のスタンプ（4つまで）を探し、色と数字を読む。数字は色ごとに 1〜12 が1つずつになるように合わせる
+   * 4) いちばん強い数字の色が持ち主。スタンプがいちばん多いカードの持ち主に +3点 */
+  const BACK = [24, 46, 96];   // カードの裏の紺色
+  // わくの色（カードの画像から測った色）。色あい（度）で見分け、灰色は明るさで 6点（黒）と観光バス（灰）を分ける
+  const FRAME_HUE = [{ p: 1, h: 124 }, { p: 2, h: 214 }, { p: 3, h: 332 }, { p: 4, h: 177 }, { p: 5, h: 28 }];
+  function hsv([r, g, b]) {
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    let h = 0; if (d) { if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h = (h * 60 + 360) % 360; }
+    return [h, mx ? d / mx : 0, mx / 255];
+  }
+  /** カード座標 (u,v)（左上0〜右下1）の色 */
+  function cardAt(px, w, h, card, u, v, out) {
+    const c = Math.cos(card.angle), s = Math.sin(card.angle), x = u - 0.5, y = v - 0.5;
+    bilinear(px, w, h, card.cx + (x * c - y * s) * card.side, card.cy + (x * s + y * c) * card.side, out);
+    return out;
+  }
+  function isBack(px, w, h, card) {
+    let n = 0, m = 0; const t = [0, 0, 0];
+    for (let i = 1; i < 10; i++) for (let j = 1; j < 10; j++) {
+      cardAt(px, w, h, card, i / 10, j / 10, t); m++;
+      if (Math.abs(t[0] - BACK[0]) + Math.abs(t[1] - BACK[1]) + Math.abs(t[2] - BACK[2]) < 75 && t[2] > t[0] + 20) n++;
+    }
+    return n / m > 0.55;
+  }
+  /** わくの色から点数。スタンプがかかっている所はのぞく */
+  function framePoints(px, w, h, card, discs, table) {
+    const t = [0, 0, 0], cols = [];
+    for (const d of [0.018, 0.028]) for (let k = 0; k < 64; k++) {
+      const q = (k + 0.5) / 64, side = k % 4;
+      const [u, v] = side === 0 ? [q, d] : side === 1 ? [1 - d, q] : side === 2 ? [q, 1 - d] : [d, q];
+      const c = Math.cos(card.angle), s = Math.sin(card.angle), x = u - 0.5, y = v - 0.5;
+      const X = card.cx + (x * c - y * s) * card.side, Y = card.cy + (x * s + y * c) * card.side;
+      if (discs.some(st => Math.hypot(st.cx - X, st.cy - Y) < st.r * 1.3)) continue;   // スタンプとその影がかかっている所
+      bilinear(px, w, h, X, Y, t); cols.push([t[0], t[1], t[2]]);
+    }
+    if (cols.length < 8) return { points: null, conf: 0 };
+    // 色あいごとに票を入れる（影や光で明るさが変わっても、色あいは残りやすい）
+    const votes = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, bus: 0 };
+    for (const col of cols) {
+      const [hh, ss, vv] = hsv(col);
+      if (table && Math.abs(col[0] - table[0]) + Math.abs(col[1] - table[1]) + Math.abs(col[2] - table[2]) < 60) continue;   // カードの外の机（木の色はオレンジに近い）
+      if (ss < 0.22) { votes[vv < 0.33 ? 6 : 'bus']++; continue; }
+      if (ss < 0.4) continue;   // わくの色はどれもあざやか。中くらいの色は数えない
+      let best = null, bd = 99;
+      for (const f of FRAME_HUE) { const dd = Math.min(Math.abs(hh - f.h), 360 - Math.abs(hh - f.h)); if (dd < bd) { bd = dd; best = f.p; } }
+      if (bd < 20) votes[best]++;   // あかいスタンプ（色あい 約356°）を、ピンク（332°）やオレンジ（28°）に数えないように
+    }
+    const top = Object.entries(votes).sort((a, b) => b[1] - a[1])[0];
+    return { points: top[0] === 'bus' ? 1 : +top[0], bus: top[0] === 'bus', conf: top[1] / cols.length };
+  }
+  const GAME_COLORS = ['black', 'red', 'blue', 'green'];
+  /** 盤面は 7×7 のマス目。見つかったカードからマス目（向き・間かく・はじめの位置）を求め、見つからなかったマスにカードをおぎなう
+   * （カードどうしがくっついて分けられなかった所など） */
+  function fillGrid(cards) {
+    if (cards.length < 12) return cards;
+    const med = arr => { const a = [...arr].sort((p, q) => p - q); return a[a.length >> 1]; };
+    const side = med(cards.map(c => c.side)), ang = med(cards.map(c => c.angle));
+    const c = Math.cos(ang), s = Math.sin(ang);
+    const P = cards.map(k => ({ u: k.cx * c + k.cy * s, v: -k.cx * s + k.cy * c }));
+    // となりのカードとの間かく
+    const gaps = [];
+    for (const a of P) for (const b of P) { const du = b.u - a.u, dv = b.v - a.v;
+      if (Math.abs(dv) < side * 0.4 && du > side * 0.9 && du < side * 1.5) gaps.push(du);
+      if (Math.abs(du) < side * 0.4 && dv > side * 0.9 && dv < side * 1.5) gaps.push(dv); }
+    if (gaps.length < 6) return cards;
+    const pitch = med(gaps);
+    const u0 = Math.min(...P.map(p => p.u)), v0 = Math.min(...P.map(p => p.v));
+    const iu = P.map(p => Math.round((p.u - u0) / pitch)), iv = P.map(p => Math.round((p.v - v0) / pitch));
+    const nu = Math.max(...iu) + 1, nv = Math.max(...iv) + 1;
+    if (nu > 7 || nv > 7) return cards;   // 7×7 より広い＝盤面ではない、またはほかの物が写っている
+    const bu = med(P.map((p, i) => p.u - iu[i] * pitch)), bv = med(P.map((p, i) => p.v - iv[i] * pitch));
+    const out = [...cards];
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+      const u = bu + i * pitch, v = bv + j * pitch, x = u * c - v * s, y = u * s + v * c;
+      if (out.some(k => Math.hypot(k.cx - x, k.cy - y) < side * 0.45)) continue;
+      out.push({ cx: x, cy: y, side, angle: ang, guessed: true });
+    }
+    return out;
+  }
+  async function readBoard(file, onStep = () => {}) {
+    onStep('写真を準備しているよ');
+    await loadStampTemplates();
+    const img = await loadImage(file);
+    const canvas = toCanvas(img), w = canvas.width, h = canvas.height;
+    const f = (img.width || img.naturalWidth) / w;
+    const px = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+    await tick(); onStep('カードを探しているよ');
+    let cards = [], table = null;
+    for (const t of tableColors(px, w, h, 4)) { const cs = findCards(px, w, h, t); if (cs.length > cards.length) { cards = cs; table = t; } }
+    cards = fillGrid(cards);
+    const sides = cards.map(c => c.side).sort((a, b) => a - b), med = sides[sides.length >> 1];
+    onStep('スタンプと数字を読んでいるよ');
+    const list = [], stamps = [];
+    for (const card of cards) {
+      if (isBack(px, w, h, card)) { list.push({ card, back: true, discs: [] }); continue; }
+      const discs = [];
+      for (const st of findDisc(px, w, h, card, 4)) {
+        if (!GAME_COLORS.includes(st.color)) continue;   // ゲームの色（くろ・あか・あお・みどり）のほかは、スタンプではないとみなす
+        st.ratio = st.r / med;
+        let num = readDiscNumber(img, f, px, w, h, st);
+        if (num.waves < 0.4 || num.score < 0.5) { const n2 = readDiscNumber(null, 1, px, w, h, st); if (n2.score + n2.waves > num.score + num.waves) num = n2; }
+        if (num.waves < 0.25 || num.score < 0.35) continue;
+        const it = { stamp: st, number: num }; discs.push(it); stamps.push(it);
+      }
+      const fp = framePoints(px, w, h, card, discs.map(d => d.stamp), table);
+      list.push({ card, back: false, discs, points: fp.points, bus: fp.bus, pconf: fp.conf });
+      await tick();
+    }
+    assignNumbers(stamps);
+    // 持ち主と、まとめ
+    const counts = {}, colors = new Set(stamps.map(s => s.stamp.color));
+    colors.forEach(k => { counts[k] = [0, 0, 0, 0, 0, 0]; });
+    let maxN = 0;
+    for (const c of list) {
+      if (c.back || !c.discs.length) continue;
+      const top = c.discs.reduce((a, b) => (b.number.num > a.number.num ? b : a));
+      c.owner = top.stamp.color;
+      if (c.points) counts[c.owner][c.points - 1]++;
+      maxN = Math.max(maxN, c.discs.length);
+    }
+    const most = [...new Set(list.filter(c => c.discs.length === maxN && maxN > 0).map(c => c.owner))];
+    return { canvas, cards: list, counts, most, maxStamps: maxN };
+  }
   /** 1人が持つ数字は1〜12が1枚ずつ。色ごとに、合計の確からしさが最大になるように数字を割り当てる */
   function assignNumbers(items) {
     const groups = new Map();
@@ -485,5 +631,5 @@ const PhotoReader = (() => {
     return res;
   }
 
-  return { OPT, read, readDots, findCards, findDisc, readDiscNumber, loadStampTemplates, identify, loadImage, toCanvas, tableColor, cropCard };
+  return { OPT, read, readBoard, readDots, findCards, findDisc, readDiscNumber, loadStampTemplates, identify, loadImage, toCanvas, tableColor, cropCard };
 })();
