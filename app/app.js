@@ -426,23 +426,36 @@ VIEWS.look = () => ({
   after() { startScan(); },
 });
 
-VIEWS.photo = () => ({
-  title: R('カメラで{読|よ}む'), back: false,   // 最初の画面（下のメニューで行き来する）
-  html: `
+// カメラで撮って「ルートを作る」（自分のカード12まい）か「点数を計算する」（ゲームの終わりの盤面）かを、上で選ぶ
+VIEWS.photo = () => {
+  const score = photoState.mode === 'score';
+  return {
+    title: R('カメラで{読|よ}む'), back: false,   // 最初の画面（下のメニューで行き来する）
+    html: `
+  <div class="seg photo-mode" role="group" aria-label="何を読む？">
+    <button type="button" data-act="photoMode" data-v="route" aria-pressed="${!score}">🗺️ ${R('ルート')}</button>
+    <button type="button" data-act="photoMode" data-v="score" aria-pressed="${score}">🧮 ${R('{計算|けいさん}')}</button>
+  </div>
+  ${score ? `
+  <p class="muted photo-hint">${R('ゲームの{終|お}わりの{盤面|ばんめん}を、ぜんぶ{入|はい}るように{真上|まうえ}から{撮|と}ってね。')}</p>
+  <label class="btn primary" style="cursor:pointer;width:100%"><span class="ico">📷</span>${R('{盤面|ばんめん}を{撮|と}る')}<input type="file" accept="image/*" capture="environment" class="board-in" hidden></label>` : `
+  <p class="muted photo-hint">${R('{自分|じぶん}のスタンプがのったカードを{並|なら}べて{撮|と}ってね。')}</p>
   <div class="row">
     <label class="btn primary" style="cursor:pointer"><span class="ico">📷</span>${R('{写真|しゃしん}を{撮|と}る')}<input type="file" accept="image/*" capture="environment" class="photo-in" hidden></label>
     <label class="btn" style="cursor:pointer"><span class="ico">🖼️</span>${R('アルバム')}<input type="file" accept="image/*" class="photo-in" hidden></label>
-  </div>
+  </div>`}
   <div id="photoOut"></div>
-  <section class="panel photo-more">
+  ${score ? '' : `<section class="panel photo-more">
     <h3>${R('カード{一覧|いちらん}から{足|た}す')}</h3>
     <a class="btn" href="#/zukan" style="width:100%"><span class="ico">📖</span>${R('カード{一覧|いちらん}を{開|ひら}く')}</a>
-  </section>`,
-  after() {
-    document.querySelectorAll('.photo-in').forEach(i => i.addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) readPhoto(f); }));
-    if (photoState.res) renderPhotoResult();
-  },
-});
+  </section>`}`,
+    after() {
+      document.querySelectorAll('.photo-in').forEach(i => i.addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) readPhoto(f); }));
+      document.querySelectorAll('.board-in').forEach(i => i.addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) scReadBoard(f); }));
+      if (score) { if (scBoard.res) scBoardRender(); } else if (photoState.res) renderPhotoResult();
+    },
+  };
+};
 
 /* ---------- 遊び方（説明書 A4 表裏 と同じ順番・同じ絵。絵は説明書から切り出し） ---------- */
 VIEWS.rules = () => {
@@ -924,6 +937,7 @@ function renderPhotoResult() {
   out.querySelectorAll('.month-sel').forEach(el => el.addEventListener('change', () => { photoState.rows[+el.dataset.i].month = +el.value; photoState.rows[+el.dataset.i].sureNum = true; renderPhotoResult(); }));
   out.querySelectorAll('.photo-use input').forEach(el => el.addEventListener('change', () => { photoState.rows[+el.dataset.i].use = el.checked; renderPhotoResult(); }));
 }
+ACT.photoMode = el => { photoState.mode = el.dataset.v; rerender(); };
 ACT.photoColor = el => { photoState.color = el.dataset.v; renderPhotoResult(); };
 ACT.photoToRoute = () => {
   const mine = photoState.rows.filter(r => r.color === photoState.color && r.use && r.id !== 'warp').sort((a, b) => a.month - b.month);
@@ -981,20 +995,11 @@ VIEWS.score = () => {
     title: R('{点数|てんすう}の{計算|けいさん}'), back: false,
     html: `
   <div id="scLead" aria-live="polite"></div>
-  <div class="row sc-photo-btns">
-    <label class="btn primary" style="cursor:pointer"><span class="ico">📷</span>${R('{盤面|ばんめん}を{撮|と}って{計算|けいさん}')}<input type="file" accept="image/*" capture="environment" class="sc-photo-in" hidden></label>
-    <label class="btn" style="cursor:pointer"><span class="ico">🖼️</span>${R('アルバム')}<input type="file" accept="image/*" class="sc-photo-in" hidden></label>
-  </div>
-  <div id="scPhoto"></div>
   <div class="sc-tabs" id="scTabs" role="tablist"></div>
   <section class="panel sc-edit" id="scEdit"></section>
   <section class="panel sc-bpanel" id="scBonus"></section>
   <button class="btn ghost" data-act="scReset" style="width:100%">${R('ぜんぶ0にもどす')}</button>`,
-    after() {
-      renderScore(true);
-      document.querySelectorAll('.sc-photo-in').forEach(i => i.addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) scReadBoard(f); }));
-      if (scBoard.res) scBoardRender();
-    },
+    after() { renderScore(true); },
   };
 };
 
@@ -1003,12 +1008,12 @@ VIEWS.score = () => {
  * 人ごとに「何点のカードを何まい」を数える。スタンプがいちばん多いカードの持ち主に +3点（同じ数のカードの持ち主が2人以上なら、選んでもらう） */
 const scBoard = { res: null };
 async function scReadBoard(file) {
-  const out = $('#scPhoto'); if (!out) return;
+  const out = $('#photoOut'); if (!out) return;
   out.innerHTML = `<p class="scan-status" id="scStep">${R('{準備|じゅんび}しているよ…')}</p>`;
   try {
     const res = await PhotoReader.readBoard(file, step => { const el = $('#scStep'); if (el) el.textContent = step + '…'; });
     scBoard.res = res;
-    if ($('#scPhoto')) scBoardRender();
+    if ($('#photoOut') && photoState.mode === 'score') scBoardRender();
   } catch (e) {
     console.error(e);
     out.innerHTML = `<p class="note">${R('{読|よ}みこめなかったよ。もう{一度|いちど}{撮|と}ってみてね。')}</p>`;
@@ -1036,7 +1041,7 @@ function scBoardImage(res) {
   return c.toDataURL('image/jpeg', 0.85);
 }
 function scBoardRender() {
-  const out = $('#scPhoto'), res = scBoard.res; if (!out || !res) return;
+  const out = $('#photoOut'), res = scBoard.res; if (!out || !res) return;
   const owned = res.cards.filter(c => c.owner);
   if (!owned.length) {
     out.innerHTML = `<p class="note">${R('スタンプがのったカードが{見|み}つからなかったよ。{盤面|ばんめん}ぜんぶが{入|はい}るように、{真上|まうえ}から{明|あか}るい{所|ところ}で{撮|と}ってみてね。')}</p>`;
@@ -1057,7 +1062,7 @@ function scBoardRender() {
     <div class="row"><button class="btn" data-act="scBoardCancel">${R('やめる')}</button><button class="btn primary" data-act="scBoardApply">${R('この{結果|けっか}を{入|い}れる')}</button></div>
   </section>`;
 }
-ACT.scBoardCancel = () => { scBoard.res = null; const o = $('#scPhoto'); if (o) o.innerHTML = ''; };
+ACT.scBoardCancel = () => { scBoard.res = null; const o = $('#photoOut'); if (o) o.innerHTML = ''; };
 ACT.scBoardApply = () => {
   const res = scBoard.res; if (!res) return;
   if (SC_COLORS.some(k => SC.n[k].c.some(n => n > 0)) && !confirm('いま入っている枚数を、写真の結果で置きかえますか？')) return;
@@ -1065,8 +1070,7 @@ ACT.scBoardApply = () => {
   SC.most = res.most.length === 1 && SC_COLORS.includes(res.most[0]) ? res.most[0] : '';
   const first = SC_COLORS.find(k => res.counts[k]); if (first) SC.sel = first;
   saveScore(); scBoard.res = null;
-  const o = $('#scPhoto'); if (o) o.innerHTML = '';
-  renderScore(true);
+  location.hash = '#/score';
   toast(res.most.length > 1 ? '入れたよ。+3点の人を選んでね' : '写真の結果を入れたよ');
 };
 
