@@ -775,20 +775,29 @@ body { padding-top: calc(58px + env(safe-area-inset-top)); }
 #zsheet .opt[aria-checked="true"]::before { border-width: 5px; }
 #zsheet .seg button { min-height: 44px; font-size: 15px; }
 #zsheet .sheet-foot { margin-top: 12px; padding-top: 10px; }
-/* 撮る画面（カメラの映像の上で「ルート／計算」を選んで撮る） */
-dialog.camview { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #000; color: #fff; overflow: hidden; }
-dialog.camview::backdrop { background: #000; }
-.camview video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }   /* 見えている所＝撮れる所 */
-.cv-top { position: absolute; left: 0; right: 0; top: 0; padding: calc(10px + env(safe-area-inset-top)) 14px 14px; background: linear-gradient(rgba(0,0,0,.6), rgba(0,0,0,0)); text-align: center; }
-.cv-x { position: absolute; left: 8px; top: calc(6px + env(safe-area-inset-top)); width: 44px; height: 44px; border: 0; background: none; color: #fff; font-size: 30px; line-height: 1; cursor: pointer; }
+/* 撮る画面：まわりはアプリの背景の色。たて画面は 上＝ルート／計算・まん中＝映像・下＝撮るボタン。
+   横画面は 左＝ルート／計算（たてに並べる）・まん中＝映像・右＝撮るボタン */
+dialog.camview { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--bg); color: var(--ink); overflow: hidden; }
+dialog.camview[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: 100%; grid-template-areas: "top" "vid" "bot"; }
+dialog.camview::backdrop { background: var(--bg); }
+.camview video { grid-area: vid; width: 100%; height: 100%; min-height: 0; object-fit: contain; }   /* 見えている所＝撮れる所 */
+.cv-top { grid-area: top; position: relative; padding: calc(10px + env(safe-area-inset-top)) 52px 10px; text-align: center; }
+.cv-x { position: absolute; left: 4px; top: calc(4px + env(safe-area-inset-top)); width: 44px; height: 44px; border: 0; background: none; color: var(--ink); font-size: 30px; line-height: 1; cursor: pointer; }
 .cv-modes { justify-content: center; gap: 8px; }
-.cv-modes .chip { min-height: 42px; padding: 4px 16px; font-size: 16px; background: rgba(255,255,255,.9); color: var(--navy); }
-.chips.wrap.cv-modes .chip[aria-checked="true"] { background: var(--navy); border-color: #fff; color: #fff; box-shadow: 0 0 0 2px #fff; }
-.cv-hint { margin: 8px 0 0; font-size: 14px; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+.cv-modes .chip { min-height: 42px; padding: 4px 16px; font-size: 16px; }
+.cv-hint { margin: 8px 0 0; font-size: 14px; font-weight: 700; color: var(--ink-2); }
 .cv-hint rt { font-size: 8px; }
-.cv-msg { position: absolute; left: 0; right: 0; top: 45%; text-align: center; font-weight: 700; }
+.cv-msg { grid-area: vid; align-self: center; margin: 0; text-align: center; font-weight: 700; }
 .cv-msg[hidden] { display: none; }
-.cv-bottom { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 0 calc(22px + env(safe-area-inset-bottom)); display: flex; justify-content: center; background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,.55)); }
-.cv-shutter { width: 74px; height: 74px; border-radius: 50%; border: 5px solid #fff; background: rgba(255,255,255,.85); box-shadow: inset 0 0 0 4px #000; cursor: pointer; }
-.cv-shutter:active { background: #fff; transform: scale(.94); }
+.cv-bottom { grid-area: bot; display: flex; justify-content: center; align-items: center; padding: 14px 0 calc(18px + env(safe-area-inset-bottom)); }
+.cv-shutter { width: 74px; height: 74px; border-radius: 50%; border: 5px solid var(--paper); background: var(--navy); box-shadow: 0 0 0 4px var(--navy), 0 3px 10px rgba(31, 51, 80, .3); cursor: pointer; }
+.cv-shutter:active { transform: scale(.94); }
 .cv-shutter:disabled { opacity: .4; }
+@media (orientation: landscape) {
+  dialog.camview[open] { grid-template-rows: 100%; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "top vid bot"; }
+  .cv-top { display: flex; flex-direction: column; justify-content: center; width: 170px; padding: 56px 10px 12px calc(10px + env(safe-area-inset-left)); }
+  .cv-x { top: 6px; left: calc(4px + env(safe-area-inset-left)); }
+  .cv-modes { flex-direction: column; align-items: stretch; }
+  .cv-modes .chip { justify-content: center; }
+  .cv-bottom { padding: 0 calc(18px + env(safe-area-inset-right)) 0 18px; }
+}
