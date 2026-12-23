@@ -999,8 +999,8 @@ function scPiece(k, total) {
     ${hi ? `<path d="M${-rx} ${y0}A${rx} ${rx / 2} 0 0 1 ${-rx * .35} ${y0 - rx * .47}V${y1 - rx * .47}A${rx} ${rx / 2} 0 0 0 ${-rx} ${y1}Z" fill="${hi}" opacity=".55"/>` : ''}
     <ellipse cx="0" cy="${y1}" rx="${rx}" ry="${rx / 2}" fill="${bottom}"/>`;
   return `<svg class="sc-piece" viewBox="0 0 100 100" aria-hidden="true">
-    <ellipse cx="54" cy="93" rx="32" ry="5" fill="rgba(31,51,80,.16)"/>
-    <g transform="translate(48 50) rotate(-20)">
+    <ellipse cx="58" cy="93" rx="32" ry="5" fill="rgba(31,51,80,.16)"/>
+    <g transform="translate(52 52) rotate(-32)">
       ${cyl(13, -40, -27, c, d, '#fff')}
       <ellipse cx="-6" cy="-31" rx="2.4" ry="3" fill="#fff"/><ellipse cx="0" cy="-30" rx="2.6" ry="3.2" fill="#fff"/><ellipse cx="6" cy="-31" rx="2.4" ry="3" fill="#fff"/>
       ${cyl(6, -27, -6, '#f2ede3', '#d8cfbf', '#fff')}
