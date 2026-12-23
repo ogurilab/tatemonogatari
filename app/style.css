@@ -560,11 +560,9 @@ a { color: var(--navy); }
 .sc-bbtn[aria-pressed="true"] .sc-chk { background: var(--navy); border-color: var(--navy); }
 .sc-bbtn[aria-pressed="true"] .sc-chk::after { content: "✓"; font-size: 20px; }
 .sc-hint { display: block; color: var(--navy); font-weight: 700; font-size: 13px; }
-.sc-win { background: var(--navy); color: #fff; font-weight: 700; font-size: 20px; text-align: center; border-radius: var(--radius); padding: 10px; margin: 0 0 10px; }
-.sc-win rt { color: #fff; }
-.sc-wc { display: inline-block; width: .8em; height: .8em; border-radius: 50%; background: var(--c); border: 2px solid #fff; margin: 0 4px 0 6px; vertical-align: -.05em; }
-.sc-win-none { background: var(--paper); color: var(--ink-2); font-size: 15px; font-weight: 600; border: 1px dashed var(--line); }
-.sc-win-none rt { color: var(--ink-2); }
+.sc-win { color: var(--navy); font-weight: 800; font-size: 21px; text-align: center; padding: 2px 0; margin: 0 0 6px; }   /* ボタンに見えないよう、背景も枠もなし */
+.sc-wc { display: inline-block; width: .8em; height: .8em; border-radius: 50%; background: var(--c); margin: 0 4px 0 6px; vertical-align: -.05em; }
+.sc-win-none { color: var(--ink-2); font-size: 15px; font-weight: 600; }
 
 /* カード図鑑：下に固定する「地図で見る」「ルートに入れる」（旅行・地図アプリの詳細画面の、下に固定したボタンの帯の形） */
 .detail-dock { padding: 10px 16px 12px; border-radius: 20px 20px 0 0; }
