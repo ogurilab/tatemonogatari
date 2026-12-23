@@ -998,6 +998,7 @@ function scPiece(k, total) {
   const c = SC_CSS[k], d = shade(c, .7), n = String(total).length, fs = n > 2 ? 27 : n > 1 ? 36 : 42;
   const LINE = '#4a2e14', O = `stroke="${LINE}" stroke-width="1.6" stroke-linejoin="round"`;   // 形がわかるように、外のふちに線
   const K = .8, Y = v => f(32 + (v - 32) * .72), f = v => +v.toFixed(2);
+  // 下から見上げるので、いちばん奥の持ち手から描き、柄、台、下の面の順に手前へ重ねる
   // 円柱（下から見る：上は手前の弧だけ、下のふたは楕円ぜんぶ）
   const cyl = (rx, y0, y1, side, bottom, hi) => `<path d="M${-rx} ${y0}A${rx} ${f(rx * K)} 0 0 1 ${rx} ${y0}V${y1}A${rx} ${f(rx * K)} 0 0 1 ${-rx} ${y1}Z" fill="${side}" ${O}/>
     ${hi ? `<path d="M${-rx} ${y0}A${rx} ${f(rx * K)} 0 0 1 ${f(-rx * .3)} ${f(y0 - rx * K * .95)}V${f(y1 - rx * K * .95)}A${rx} ${f(rx * K)} 0 0 0 ${-rx} ${y1}Z" fill="${hi}" opacity=".6"/>` : ''}
@@ -1009,11 +1010,11 @@ function scPiece(k, total) {
   return `<svg class="sc-piece" viewBox="-60 -62 120 124" aria-hidden="true">
     <ellipse cx="6" cy="58" rx="40" ry="4" fill="rgba(31,51,80,.16)"/>
     <g transform="translate(0 -8) rotate(-12)">
-      ${cyl(28.75, Y(13), 32, WOOD[1], WOOD[2], WOOD[0])}
-      ${cyl(11.5, Y(-21), Y(13), WOOD[1], WOOD[2], WOOD[0])}
       ${face(-R, -R / 2, 0, h, WOOD[0])}${face(-R / 2, R / 2, h, h, WOOD[1])}${face(R / 2, R, h, 0, shade(WOOD[1], .85))}
       <path d="M${-R} ${yb}L${-R / 2} ${f(yb - h)}L${R / 2} ${f(yb - h)}L${R} ${yb}L${R / 2} ${f(yb + h)}L${-R / 2} ${f(yb + h)}Z" fill="${WOOD[2]}" ${O}/>
       ${dimple(f(-R * .75), f((yt + yb) / 2 - h / 2), 2.6)}${dimple(0, f((yt + yb) / 2 - h), 5.4)}${dimple(f(R * .75), f((yt + yb) / 2 - h / 2), 2.6)}
+      ${cyl(11.5, Y(-21), Y(13), WOOD[1], WOOD[2], WOOD[0])}
+      ${cyl(28.75, Y(13), 32, WOOD[1], WOOD[2], WOOD[0])}
       <ellipse cx="0" cy="32" rx="27.4" ry="${f(27.4 * K)}" fill="${WOOD[0]}" ${O}/>
       <text transform="translate(0 33) scale(1 .82)" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" fill="${d}">${total}</text>
     </g>
