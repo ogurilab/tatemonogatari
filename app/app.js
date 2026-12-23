@@ -466,7 +466,7 @@ VIEWS.rules = () => {
     <li>${img('item-cards', '文化財カード')}<div><b>${R('{文化財|ぶんかざい}カード')}</b><span class="rcount">${R('47{枚|まい}')}</span></div></li>
     <li>${img('item-bus', '観光バス')}<div><b>${R('{観光|かんこう}バス')}</b><span class="rcount">${R('2{枚|まい}')}</span></div></li>
     <li>${img('item-stamps', 'スタンプ')}<div><b>${R('スタンプ')}</b><span class="rcount">${R('1〜12×4{色|しょく}')}</span></div></li>
-    <li><div class="rpieces" role="img" aria-label="移動コマ4色">${SC_COLORS.map(k => scPiece(k)).join('')}</div><div><b>${R('{移動|いどう}コマ')}</b><span class="rcount">${R('4{個|こ}')}</span></div></li>
+    <li><div class="rpieces" role="img" aria-label="移動コマ4色">${SC_COLORS.map(k => scPiece(k, null, false)).join('')}</div><div><b>${R('{移動|いどう}コマ')}</b><span class="rcount">${R('4{個|こ}')}</span></div></li>
     <li>${img('item-dice', 'サイコロ')}<div><b>${R('サイコロ')}</b><span class="rcount">${R('1{個|こ}')}</span></div></li>
     <li>${img('item-donden', 'どんでん返しカード ふつうとどんでん返し')}<div><b>${R('どんでん{返|がえ}しカード')}</b><span class="rcount">${R('1{枚|まい}（{表|おもて}と{裏|うら}）')}</span></div></li>
   </ul>
@@ -491,7 +491,7 @@ VIEWS.rules = () => {
   ${step(3, 'どんでん{返|がえ}しカードを{置|お}く', '「ふつう」の{面|めん}を{上|うえ}にして、{横|よこ}に{置|お}く。', img('prep-3', 'どんでん返しカードのふつうの面', 'sm'))}
   ${step(4, '{順番|じゅんばん}を{決|き}める', 'じゃんけんで1{番|ばん}を{決|き}める。1{番|ばん}の{左|ひだり}どなりが2{番|ばん}…と{時計回|とけいまわ}り。', `<div class="rseat" role="img" aria-label="1番あか、左どなりが2番あお、3番くろ、4番みどりの時計回り">
       <img class="rimg" src="img/rules/prep-1.jpg" alt="" loading="lazy" decoding="async">
-      ${[['red', 1, 'top'], ['blue', 2, 'left'], ['black', 3, 'bottom'], ['green', 4, 'right']].map(([k, n, pos]) => `<span class="rseat-p ${pos}">${scPiece(k)}<b>${n}</b></span>`).join('')}</div>`)}
+      ${[['red', 1, 'top'], ['blue', 2, 'left'], ['black', 3, 'bottom'], ['green', 4, 'right']].map(([k, n, pos]) => `<span class="rseat-p ${pos}">${scPiece(k, null, false)}<b>${n}</b></span>`).join('')}</div>`)}
 
   ${h2(5, 'スタート（1{回目|かいめ}）')}
   ${step(1, 'さいごの{人|ひと}から、コマを{置|お}く', 'さいごの{人|ひと}から{逆|ぎゃく}の{順|じゅん}に、{好|す}きな{裏向|うらむ}きのカードにコマを{置|お}く。ほかの{人|ひと}と{同|おな}じカードには{置|お}けない。', img('start-1', 'コマを置いた順番'))}
@@ -503,7 +503,7 @@ VIEWS.rules = () => {
   ${step(2, 'たてかよこに{進|すす}む', 'たてかよこに、まっすぐ。ななめと{外|そと}はだめ。', img('turn-move', 'まっすぐ進めるところ（○）。ななめ（×）には行けない', 'sq'))}
   ${step(3, '{裏向|うらむ}きなら、めくる', '{表|おもて}にしたら、{最後|さいご}まで{表|おもて}のまま。', img('turn-flip', '裏向きのカードを表にする'))}
   ${step(4, 'スタンプを1{枚|まい}{置|お}く', 'かならず1{枚|まい}。どの{数字|すうじ}でもいい。{使|つか}ったスタンプは、もどらない。', img('turn-stamp', 'カードにスタンプを置く', 'sm'))}
-  <div class="rbox"><b>${R('{回|かい}ごとに、{最初|さいしょ}にやる{人|ひと}は{左|ひだり}どなりへ{交代|こうたい}')}</b><div class="rorder" role="img" aria-label="1回目あか、2回目あお、3回目くろ、4回目みどりと、最初の人が左どなりにかわる">${['red', 'blue', 'black', 'green'].map((k, i) => `${i ? '<span class="rorder-ar" aria-hidden="true">→</span>' : ''}<span class="rorder-i"><b>${R(`${i + 1}{回目|かいめ}`)}</b>${scPiece(k)}</span>`).join('')}</div></div>
+  <div class="rbox"><b>${R('{回|かい}ごとに、{最初|さいしょ}にやる{人|ひと}は{左|ひだり}どなりへ{交代|こうたい}')}</b><div class="rorder" role="img" aria-label="1回目あか、2回目あお、3回目くろ、4回目みどりと、最初の人が左どなりにかわる">${['red', 'blue', 'black', 'green'].map((k, i) => `${i ? '<span class="rorder-ar" aria-hidden="true">→</span>' : ''}<span class="rorder-i"><b>${R(`${i + 1}{回目|かいめ}`)}</b>${scPiece(k, null, false)}</span>`).join('')}</div></div>
 
   ${h2(7, 'スタンプでうばい{合|あ}う')}
   <p class="rgoal">${R('スタンプは{重|かさ}ねずに、カードの{上|うえ}にならべる。いちばん{強|つよ}い{数字|すうじ}の{人|ひと}が{持|も}ち{主|ぬし}')}</p>
@@ -996,7 +996,7 @@ const WOOD = ['#e2b37c', '#c08a52', '#8f5f33'];   // 木質フィラメントの
 /** スタンプの駒の絵（駒_9mm六角柱持ち手_丸くぼみ.stl の形）。木質フィラメントの茶色で、
  * 丸い台・丸い柄・六角柱の持ち手。持ち手の側面の丸いくぼみに、その人の色のレジン。
  * 下から見上げる角度にして、台の下の面はその人の色、点数は白で抜く。数字が読みやすいように、かたむきは小さく、面は大きく見せる */
-function scPiece(k, total = null) {
+function scPiece(k, total = null, tilt = true) {   // tilt=false：あそびかた用のまっすぐ立った駒
   const c = SC_CSS[k], d = shade(c, .7), n = String(total).length, fs = n > 2 ? 32 : 42;   // 1けたも2けたも同じ大きさの字
   const LINE = '#4a2e14', O = `stroke="${LINE}" stroke-width="1.6" stroke-linejoin="round"`;   // 形がわかるように、外のふちに線
   const K = .8, Y = v => f(32 + (v - 32) * .72), f = v => +v.toFixed(2);
@@ -1010,8 +1010,8 @@ function scPiece(k, total = null) {
   const face = (x0, x1, dy0, dy1, fill) => `<path d="M${x0} ${f(yt - dy0)}L${x1} ${f(yt - dy1)}V${f(yb - dy1)}L${x0} ${f(yb - dy0)}Z" fill="${fill}" ${O}/>`;
   const dimple = (cx, cy, rx) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="4.6" fill="${c}" stroke="${LINE}" stroke-width="1"/><ellipse cx="${f(cx - rx * .25)}" cy="${f(cy - 2)}" rx="${f(rx * .35)}" ry="1.6" fill="#fff" opacity=".45"/>`;
   return `<svg class="sc-piece" viewBox="-44 -50 94 108" aria-hidden="true">
-    <ellipse cx="8" cy="54" rx="40" ry="3" fill="rgba(31,51,80,.16)"/>
-    <g transform="translate(0 -8) rotate(-12)">
+    <ellipse cx="${tilt ? 8 : 0}" cy="54" rx="40" ry="3" fill="rgba(31,51,80,.16)"/>
+    <g transform="translate(0 -8)${tilt ? ' rotate(-12)' : ''}">
       ${face(-R, -R / 2, 0, h, WOOD[0])}${face(-R / 2, R / 2, h, h, WOOD[1])}${face(R / 2, R, h, 0, shade(WOOD[1], .85))}
       <path d="M${-R} ${yb}L${-R / 2} ${f(yb - h)}L${R / 2} ${f(yb - h)}L${R} ${yb}L${R / 2} ${f(yb + h)}L${-R / 2} ${f(yb + h)}Z" fill="${WOOD[2]}" ${O}/>
       ${dimple(f(-R * .75), f((yt + yb) / 2 - h / 2), 2.6)}${dimple(0, f((yt + yb) / 2 - h), 5.4)}${dimple(f(R * .75), f((yt + yb) / 2 - h / 2), 2.6)}
