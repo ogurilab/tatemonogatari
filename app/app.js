@@ -1083,7 +1083,7 @@ function renderScore(edit) {
   // いちばん上に、いま勝っている人を出す（下線はその人の色。同点なら色をならべる）
   const f2 = v => +v.toFixed(2);
   $('#scLead').innerHTML = (winners.length
-    ? `<p class="sc-win${winners.length > 1 ? ' tie' : ''}">🏆 <span class="sc-wl" style="--u:linear-gradient(to right, ${winners.map((r, i, a) => `${SC_CSS[r.k]} ${f2(i / a.length * 100)}% ${f2((i + 1) / a.length * 100)}%`).join(', ')})">${winners.map(r => `<span class="sc-wc" style="--c:${SC_CSS[r.k]}"></span>${SC_LABEL[r.k]}`).join('と')}${R(`の{勝|か}ち！ ${top}{点|てん}${winners.length > 1 ? '（{同点|どうてん}）' : ''}`)}</span></p>`
+    ? `<p class="sc-win${winners.length > 1 ? ' tie' : ''}"><span class="sc-wl" style="--u:linear-gradient(to right, ${winners.map((r, i, a) => `${SC_CSS[r.k]} ${f2(i / a.length * 100)}% ${f2((i + 1) / a.length * 100)}%`).join(', ')})">🏆 ${winners.map(r => `<span class="sc-wc" style="--c:${SC_CSS[r.k]}"></span>${SC_LABEL[r.k]}`).join('と')}${R(`の{勝|か}ち！ ${top}{点|てん}${winners.length > 1 ? '（{同点|どうてん}）' : ''}`)}</span></p>`
     : `<p class="sc-win sc-win-none">${R('カードの{枚数|まいすう}を{入|い}れると、{勝|か}っている{人|ひと}が{出|で}るよ')}</p>`)
     + (over.length ? `<p class="note">${R(`${over.join('・')}のカードが、{全部|ぜんぶ}で{入|はい}っている{枚数|まいすう}より{多|おお}いよ。たしかめてね。`)}</p>` : '');
 }
