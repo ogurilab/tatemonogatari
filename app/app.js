@@ -993,29 +993,28 @@ const shade = (hex, f) => '#' + hex.slice(1).match(/../g).map(h => Math.round(pa
 const WOOD = ['#e2b37c', '#c08a52', '#8f5f33'];   // 木質フィラメントの茶色（明るい所・横の面・下のふた）
 /** スタンプの駒の絵（駒_9mm六角柱持ち手_丸くぼみ.stl の形）。木質フィラメントの茶色で、
  * 丸い台・丸い柄・六角柱の持ち手。持ち手の側面の丸いくぼみに、その人の色のレジン。
- * 少し下から見て、台の下の面に点数（その人の色）。数字が読みやすいように、かたむきは小さく、面は大きく見せる */
+ * 下から見上げる角度にして、台の下の面に点数（その人の色）。数字が読みやすいように、かたむきは小さく、面は大きく見せる */
 function scPiece(k, total) {
-  const c = SC_CSS[k], d = shade(c, .7), n = String(total).length, fs = n > 2 ? 22 : n > 1 ? 30 : 34;
-  const K = .55, f = v => +v.toFixed(2);
+  const c = SC_CSS[k], d = shade(c, .7), n = String(total).length, fs = n > 2 ? 27 : n > 1 ? 36 : 42;
+  const K = .8, Y = v => f(32 + (v - 32) * .72), f = v => +v.toFixed(2);
   // 円柱（下から見る：上は手前の弧だけ、下のふたは楕円ぜんぶ）
   const cyl = (rx, y0, y1, side, bottom, hi) => `<path d="M${-rx} ${y0}A${rx} ${f(rx * K)} 0 0 1 ${rx} ${y0}V${y1}A${rx} ${f(rx * K)} 0 0 1 ${-rx} ${y1}Z" fill="${side}"/>
     ${hi ? `<path d="M${-rx} ${y0}A${rx} ${f(rx * K)} 0 0 1 ${f(-rx * .3)} ${f(y0 - rx * K * .95)}V${f(y1 - rx * K * .95)}A${rx} ${f(rx * K)} 0 0 0 ${-rx} ${y1}Z" fill="${hi}" opacity=".6"/>` : ''}
     <ellipse cx="0" cy="${y1}" rx="${rx}" ry="${f(rx * K)}" fill="${bottom}"/>`;
   // 六角柱（平らな面が手前。見えるのは手前の3面と下のふた）
-  const R = 18.6, h = f(R * K * .866), yt = -44, yb = -20;
+  const R = 18.6, h = f(R * K * .866), yt = Y(-44), yb = Y(-20);
   const face = (x0, x1, dy0, dy1, fill) => `<path d="M${x0} ${f(yt - dy0)}L${x1} ${f(yt - dy1)}V${f(yb - dy1)}L${x0} ${f(yb - dy0)}Z" fill="${fill}"/>`;
-  const dimple = (cx, cy, rx) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="6.2" fill="${c}"/><ellipse cx="${f(cx - rx * .25)}" cy="${f(cy - 2)}" rx="${f(rx * .35)}" ry="1.6" fill="#fff" opacity=".45"/>`;
+  const dimple = (cx, cy, rx) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="4.6" fill="${c}"/><ellipse cx="${f(cx - rx * .25)}" cy="${f(cy - 2)}" rx="${f(rx * .35)}" ry="1.6" fill="#fff" opacity=".45"/>`;
   return `<svg class="sc-piece" viewBox="-60 -62 120 124" aria-hidden="true">
-    <ellipse cx="6" cy="56" rx="38" ry="5" fill="rgba(31,51,80,.16)"/>
-    <g transform="rotate(-14)">
-      ${cyl(28.75, 13, 32, WOOD[1], WOOD[2], WOOD[0])}
-      <path d="M-28.75 20.5A28.75 15.8 0 0 0 28.75 20.5" fill="none" stroke="${WOOD[2]}" stroke-width="1" opacity=".5"/>
-      ${cyl(11.5, -21, 13, WOOD[1], WOOD[2], WOOD[0])}
+    <ellipse cx="6" cy="58" rx="40" ry="4" fill="rgba(31,51,80,.16)"/>
+    <g transform="translate(0 -8) rotate(-12)">
+      ${cyl(28.75, Y(13), 32, WOOD[1], WOOD[2], WOOD[0])}
+      ${cyl(11.5, Y(-21), Y(13), WOOD[1], WOOD[2], WOOD[0])}
       ${face(-R, -R / 2, 0, h, WOOD[0])}${face(-R / 2, R / 2, h, h, WOOD[1])}${face(R / 2, R, h, 0, shade(WOOD[1], .85))}
       <path d="M${-R} ${yb}L${-R / 2} ${f(yb - h)}L${R / 2} ${f(yb - h)}L${R} ${yb}L${R / 2} ${f(yb + h)}L${-R / 2} ${f(yb + h)}Z" fill="${WOOD[2]}"/>
       ${dimple(f(-R * .75), f((yt + yb) / 2 - h / 2), 2.6)}${dimple(0, f((yt + yb) / 2 - h), 5.4)}${dimple(f(R * .75), f((yt + yb) / 2 - h / 2), 2.6)}
       <ellipse cx="0" cy="32" rx="27.4" ry="${f(27.4 * K)}" fill="${WOOD[0]}" stroke="${WOOD[2]}" stroke-width="1.2"/>
-      <text transform="translate(0 33) scale(1 .7)" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" fill="${d}">${total}</text>
+      <text transform="translate(0 33) scale(1 .82)" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" fill="${d}">${total}</text>
     </g>
   </svg>`;
 }
