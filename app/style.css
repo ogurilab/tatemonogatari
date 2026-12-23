@@ -562,7 +562,8 @@ a { color: var(--navy); }
 .sc-hint { display: block; color: var(--navy); font-weight: 700; font-size: 13px; }
 .sc-win { color: var(--navy); font-weight: 800; font-size: 21px; text-align: center; padding: 2px 0; margin: 0 0 6px; }   /* ボタンに見えないよう、背景も枠もなし */
 .sc-wc { display: inline-block; width: .8em; height: .8em; border-radius: 50%; background: var(--c); margin: 0 4px 0 6px; vertical-align: -.05em; }
-.sc-wl { padding: 0 4px 5px; background: var(--u) left bottom / 100% 5px no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.sc-wl { display: inline-block; position: relative; padding: 0 4px 6px; }
+.sc-wl::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 99px; background: var(--u); }
 .sc-win.tie { font-size: 17px; line-height: 1.9; }   /* 同点は名前が長くなるので少し小さく */   /* 勝っている人の色の下線 */
 .sc-win-none { color: var(--ink-2); font-size: 15px; font-weight: 600; }
 
