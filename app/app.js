@@ -991,23 +991,31 @@ VIEWS.score = () => {
 /** 色を暗くする（駒の横の面の影） */
 const shade = (hex, f) => '#' + hex.slice(1).match(/../g).map(h => Math.round(parseInt(h, 16) * f).toString(16).padStart(2, '0')).join('');
 const WOOD = ['#e2b37c', '#c08a52', '#8f5f33'];   // 木質フィラメントの茶色（明るい所・横の面・下のふた）
-/** スタンプの駒の絵。持ち手（色・木の色の穴）が上、木の色の柄と台、いちばん下に色のスタンプの面。
- * 駒ぜんたいを、面が見える角度にかたむけ、面には白い字で点数（面の角度に合わせて字もかたむく） */
+/** スタンプの駒の絵（駒_9mm六角柱持ち手_丸くぼみ.stl の形）。木質フィラメントの茶色で、
+ * 丸い台・丸い柄・六角柱の持ち手。持ち手の側面の丸いくぼみに、その人の色のレジン。
+ * 少し下から見て、台の下の面に点数（その人の色）。数字が読みやすいように、かたむきは小さく、面は大きく見せる */
 function scPiece(k, total) {
-  const c = SC_CSS[k], d = shade(c, .6), n = String(total).length, fs = n > 2 ? 21 : n > 1 ? 29 : 36;
-  // 円柱：上の線は上半分の弧、横の面、下のふたは下から見えるので楕円ごと描く（たて:よこ = 1:2）
-  const cyl = (rx, y0, y1, side, bottom, hi) => `<path d="M${-rx} ${y0}A${rx} ${rx / 2} 0 0 1 ${rx} ${y0}V${y1}A${rx} ${rx / 2} 0 0 1 ${-rx} ${y1}Z" fill="${side}"/>
-    ${hi ? `<path d="M${-rx} ${y0}A${rx} ${rx / 2} 0 0 1 ${-rx * .35} ${y0 - rx * .47}V${y1 - rx * .47}A${rx} ${rx / 2} 0 0 0 ${-rx} ${y1}Z" fill="${hi}" opacity=".55"/>` : ''}
-    <ellipse cx="0" cy="${y1}" rx="${rx}" ry="${rx / 2}" fill="${bottom}"/>`;
-  return `<svg class="sc-piece" viewBox="0 0 100 100" aria-hidden="true">
-    <ellipse cx="58" cy="93" rx="32" ry="5" fill="rgba(31,51,80,.16)"/>
-    <g transform="translate(52 52) rotate(-32)">
-      ${cyl(13, -40, -27, c, d, '#fff')}
-      <ellipse cx="-6" cy="-31" rx="2.4" ry="3" fill="${WOOD[0]}"/><ellipse cx="0" cy="-30" rx="2.6" ry="3.2" fill="${WOOD[0]}"/><ellipse cx="6" cy="-31" rx="2.4" ry="3" fill="${WOOD[0]}"/>
-      ${cyl(6, -27, -6, WOOD[1], WOOD[2], WOOD[0])}
-      ${cyl(34, -6, 4, WOOD[1], WOOD[2], WOOD[0])}
-      ${cyl(31, 4, 9, d, c)}
-      <text transform="translate(0 10) scale(1 .5)" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" fill="#fff">${total}</text>
+  const c = SC_CSS[k], d = shade(c, .7), n = String(total).length, fs = n > 2 ? 22 : n > 1 ? 30 : 34;
+  const K = .55, f = v => +v.toFixed(2);
+  // 円柱（下から見る：上は手前の弧だけ、下のふたは楕円ぜんぶ）
+  const cyl = (rx, y0, y1, side, bottom, hi) => `<path d="M${-rx} ${y0}A${rx} ${f(rx * K)} 0 0 1 ${rx} ${y0}V${y1}A${rx} ${f(rx * K)} 0 0 1 ${-rx} ${y1}Z" fill="${side}"/>
+    ${hi ? `<path d="M${-rx} ${y0}A${rx} ${f(rx * K)} 0 0 1 ${f(-rx * .3)} ${f(y0 - rx * K * .95)}V${f(y1 - rx * K * .95)}A${rx} ${f(rx * K)} 0 0 0 ${-rx} ${y1}Z" fill="${hi}" opacity=".6"/>` : ''}
+    <ellipse cx="0" cy="${y1}" rx="${rx}" ry="${f(rx * K)}" fill="${bottom}"/>`;
+  // 六角柱（平らな面が手前。見えるのは手前の3面と下のふた）
+  const R = 18.6, h = f(R * K * .866), yt = -44, yb = -20;
+  const face = (x0, x1, dy0, dy1, fill) => `<path d="M${x0} ${f(yt - dy0)}L${x1} ${f(yt - dy1)}V${f(yb - dy1)}L${x0} ${f(yb - dy0)}Z" fill="${fill}"/>`;
+  const dimple = (cx, cy, rx) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="6.2" fill="${c}"/><ellipse cx="${f(cx - rx * .25)}" cy="${f(cy - 2)}" rx="${f(rx * .35)}" ry="1.6" fill="#fff" opacity=".45"/>`;
+  return `<svg class="sc-piece" viewBox="-60 -62 120 124" aria-hidden="true">
+    <ellipse cx="6" cy="56" rx="38" ry="5" fill="rgba(31,51,80,.16)"/>
+    <g transform="rotate(-14)">
+      ${cyl(28.75, 13, 32, WOOD[1], WOOD[2], WOOD[0])}
+      <path d="M-28.75 20.5A28.75 15.8 0 0 0 28.75 20.5" fill="none" stroke="${WOOD[2]}" stroke-width="1" opacity=".5"/>
+      ${cyl(11.5, -21, 13, WOOD[1], WOOD[2], WOOD[0])}
+      ${face(-R, -R / 2, 0, h, WOOD[0])}${face(-R / 2, R / 2, h, h, WOOD[1])}${face(R / 2, R, h, 0, shade(WOOD[1], .85))}
+      <path d="M${-R} ${yb}L${-R / 2} ${f(yb - h)}L${R / 2} ${f(yb - h)}L${R} ${yb}L${R / 2} ${f(yb + h)}L${-R / 2} ${f(yb + h)}Z" fill="${WOOD[2]}"/>
+      ${dimple(f(-R * .75), f((yt + yb) / 2 - h / 2), 2.6)}${dimple(0, f((yt + yb) / 2 - h), 5.4)}${dimple(f(R * .75), f((yt + yb) / 2 - h / 2), 2.6)}
+      <ellipse cx="0" cy="32" rx="27.4" ry="${f(27.4 * K)}" fill="${WOOD[0]}" stroke="${WOOD[2]}" stroke-width="1.2"/>
+      <text transform="translate(0 33) scale(1 .7)" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" fill="${d}">${total}</text>
     </g>
   </svg>`;
 }
