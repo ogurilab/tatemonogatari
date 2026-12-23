@@ -562,13 +562,9 @@ a { color: var(--navy); }
 .sc-hint { display: block; color: var(--navy); font-weight: 700; font-size: 13px; }
 .sc-win { background: var(--navy); color: #fff; font-weight: 700; font-size: 20px; text-align: center; border-radius: var(--radius); padding: 10px; margin: 0 0 10px; }
 .sc-win rt { color: #fff; }
-.sc-rank { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
-.sc-rank li { display: grid; grid-template-columns: 32px auto 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--bg); border-left: 6px solid var(--c); }
-.sc-no { width: 28px; height: 28px; border-radius: 50%; background: var(--navy); color: #fff; font-weight: 700; text-align: center; line-height: 28px; }
-.sc-nm { font-weight: 700; }
-.sc-bd { font-size: 12px; color: var(--ink-2); line-height: 1.4; }
-.sc-rank b { font-size: 24px; color: var(--navy); }
-.sc-rank b small { font-size: 12px; margin-left: 1px; }
+.sc-wc { display: inline-block; width: .8em; height: .8em; border-radius: 50%; background: var(--c); border: 2px solid #fff; margin: 0 4px 0 6px; vertical-align: -.05em; }
+.sc-win-none { background: var(--paper); color: var(--ink-2); font-size: 15px; font-weight: 600; border: 1px dashed var(--line); }
+.sc-win-none rt { color: var(--ink-2); }
 
 /* カード図鑑：下に固定する「地図で見る」「ルートに入れる」（旅行・地図アプリの詳細画面の、下に固定したボタンの帯の形） */
 .detail-dock { padding: 10px 16px 12px; border-radius: 20px 20px 0 0; }

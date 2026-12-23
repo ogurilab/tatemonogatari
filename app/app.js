@@ -980,11 +980,10 @@ VIEWS.score = () => {
   return {
     title: R('{点数|てんすう}の{計算|けいさん}'), back: false,
     html: `
-  <p class="muted" style="margin:0 0 8px">${R('{枚数|まいすう}を{入力|にゅうりょく}すると{点数|てんすう}が{出|で}るよ。ボーナスは{下|した}でチェック。')}</p>
+  <div id="scLead" aria-live="polite"></div>
   <div class="sc-tabs" id="scTabs" role="tablist"></div>
   <section class="panel sc-edit" id="scEdit"></section>
   <section class="panel sc-bpanel" id="scBonus"></section>
-  <section class="panel sc-result" id="scResult" aria-live="polite"></section>
   <button class="btn ghost" data-act="scReset" style="width:100%">${R('ぜんぶ0にもどす')}</button>`,
     after() { renderScore(true); },
   };
@@ -1081,11 +1080,11 @@ function renderScore(edit) {
   const over = [0, 1, 2, 3, 4, 5].filter(i => SC.players.reduce((a, k) => a + SC.n[k].c[i], 0) > scMax(i)).map(i => `${i + 1}点`);
   const sorted = [...res].sort((a, b) => b.total - a.total), top = sorted[0].total;
   const winners = sorted.filter(r => r.total === top && top > 0);
-  $('#scResult').innerHTML = `<h3>${R('{結果|けっか}')}</h3>
-    ${winners.length ? `<p class="sc-win">${R(`🏆 ${winners.map(r => SC_LABEL[r.k]).join('と')}の{勝|か}ち！`)}</p>` : `<p class="muted">${R('カードの{枚数|まいすう}を{入|い}れると、ここに{結果|けっか}が{出|で}るよ。')}</p>`}
-    <ol class="sc-rank">${sorted.map((r, i) => `<li style="--c:${SC_CSS[r.k]}"><span class="sc-no">${sorted.findIndex(x => x.total === r.total) + 1}</span><span class="sc-nm">${SC_LABEL[r.k]}</span>
-      <span class="sc-bd">${R(`カード ${r.base}{点|てん}`)}${r.b1 ? R(` ＋ 1{点|てん}ボーナス ${r.b1}`) : ''}${r.b3 ? R(' ＋ ボーナス 3') : ''}</span><b>${r.total}<small>${R('{点|てん}')}</small></b></li>`).join('')}</ol>
-    ${over.length ? `<p class="note">${R(`${over.join('・')}のカードが、{全部|ぜんぶ}で{入|はい}っている{枚数|まいすう}より{多|おお}いよ。たしかめてね。`)}</p>` : ''}`;
+  // いちばん上に、いま勝っている人を出す
+  $('#scLead').innerHTML = (winners.length
+    ? `<p class="sc-win">🏆 ${winners.map(r => `<span class="sc-wc" style="--c:${SC_CSS[r.k]}"></span>${SC_LABEL[r.k]}`).join('と')}${R(`の{勝|か}ち！ ${top}{点|てん}${winners.length > 1 ? '（{同点|どうてん}）' : ''}`)}</p>`
+    : `<p class="sc-win sc-win-none">${R('カードの{枚数|まいすう}を{入|い}れると、{勝|か}っている{人|ひと}が{出|で}るよ')}</p>`)
+    + (over.length ? `<p class="note">${R(`${over.join('・')}のカードが、{全部|ぜんぶ}で{入|はい}っている{枚数|まいすう}より{多|おお}いよ。たしかめてね。`)}</p>` : '');
 }
 function scSet(key, raw, fix) {
   const d = SC.n[SC.sel], max = scMax(+key);
