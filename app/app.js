@@ -993,7 +993,7 @@ const shade = (hex, f) => '#' + hex.slice(1).match(/../g).map(h => Math.round(pa
 const WOOD = ['#e2b37c', '#c08a52', '#8f5f33'];   // 木質フィラメントの茶色（明るい所・横の面・下のふた）
 /** スタンプの駒の絵（駒_9mm六角柱持ち手_丸くぼみ.stl の形）。木質フィラメントの茶色で、
  * 丸い台・丸い柄・六角柱の持ち手。持ち手の側面の丸いくぼみに、その人の色のレジン。
- * 下から見上げる角度にして、台の下の面に点数（その人の色）。数字が読みやすいように、かたむきは小さく、面は大きく見せる */
+ * 下から見上げる角度にして、台の下の面はその人の色、点数は白で抜く。数字が読みやすいように、かたむきは小さく、面は大きく見せる */
 function scPiece(k, total) {
   const c = SC_CSS[k], d = shade(c, .7), n = String(total).length, fs = n > 2 ? 32 : 42;   // 1けたも2けたも同じ大きさの字
   const LINE = '#4a2e14', O = `stroke="${LINE}" stroke-width="1.6" stroke-linejoin="round"`;   // 形がわかるように、外のふちに線
@@ -1015,8 +1015,8 @@ function scPiece(k, total) {
       ${dimple(f(-R * .75), f((yt + yb) / 2 - h / 2), 2.6)}${dimple(0, f((yt + yb) / 2 - h), 5.4)}${dimple(f(R * .75), f((yt + yb) / 2 - h / 2), 2.6)}
       ${cyl(11.5, Y(-21), Y(13), WOOD[1], WOOD[2], WOOD[0])}
       ${cyl(36, Y(13), 32, WOOD[1], WOOD[2], WOOD[0])}
-      <ellipse cx="0" cy="32" rx="34.6" ry="${f(34.6 * K)}" fill="${WOOD[0]}" ${O}/>
-      <text transform="translate(0 33) scale(1 .82)" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" letter-spacing="-1" fill="${d}">${total}</text>
+      <ellipse cx="0" cy="32" rx="34.6" ry="${f(34.6 * K)}" fill="${c}" ${O}/>
+      <text transform="translate(0 33) scale(1 .82)" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" letter-spacing="-1" fill="#fff">${total}</text>
     </g>
   </svg>`;
 }
