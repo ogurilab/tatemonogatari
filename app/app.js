@@ -470,6 +470,59 @@ function openPhotoPick() {
 }
 addEventListener('hashchange', () => { const d = $('#psheet'); if (d && d.open) d.close(); });
 
+/* ---------- 撮る画面：アプリの中でカメラを映し、その上で「ルート／計算」を選んで撮る（はじめはルート） ---------- */
+let camStream = null;
+function camModeHtml() {
+  const m = photoPickMode;
+  const chip = (mode, ico, label) => `<button class="chip" type="button" role="radio" data-act="camMode" data-v="${mode}" aria-checked="${m === mode}" aria-pressed="${m === mode}"><span aria-hidden="true">${ico}</span> ${R(label)}</button>`;
+  return `<div class="chips wrap cv-modes" role="radiogroup" aria-label="何を読む？">${chip('route', '🗺️', 'ルート')}${chip('score', '🧮', '{計算|けいさん}')}</div>
+    <p class="cv-hint">${m === 'score' ? R('ゲームの{終|お}わりの{盤面|ばんめん}をぜんぶ、{真上|まうえ}から') : R('{自分|じぶん}のスタンプがのったカードを{並|なら}べて')}</p>`;
+}
+function stopCamView() {
+  if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+  const d = $('#camview'); if (d && d.open) d.close();
+}
+async function openCamView() {
+  photoPickMode = 'route';
+  if (!navigator.mediaDevices?.getUserMedia) { openPhotoPick(); return; }   // カメラを映せないブラウザは、選ぶシート＋カメラのアプリ
+  let d = $('#camview');
+  if (!d) { d = document.createElement('dialog'); d.id = 'camview'; d.className = 'camview'; document.body.append(d);
+    d.addEventListener('close', () => { if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } });
+  }
+  d.innerHTML = `<video id="cvVideo" playsinline muted></video>
+    <div class="cv-top"><button class="cv-x" type="button" data-act="camClose" aria-label="とじる">×</button><div id="cvModes">${camModeHtml()}</div></div>
+    <p class="cv-msg" id="cvMsg">${R('カメラを{準備|じゅんび}しているよ…')}</p>
+    <div class="cv-bottom"><button class="cv-shutter" type="button" data-act="camShoot" aria-label="撮る" disabled></button></div>`;
+  d.showModal();
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 4096 }, height: { ideal: 3072 } }, audio: false });
+  } catch {
+    d.close(); openPhotoPick(); return;   // カメラを許可されなかった：選ぶシート＋カメラのアプリ
+  }
+  if (!d.open) { stopCamView(); return; }
+  const v = $('#cvVideo'); v.srcObject = camStream; await v.play().catch(() => {});
+  $('#cvMsg').hidden = true; d.querySelector('.cv-shutter').disabled = false;
+}
+async function camShoot() {
+  const v = $('#cvVideo'); if (!v || !v.videoWidth || !camStream) return;
+  const mode = photoPickMode;
+  let blob = null;
+  try {   // 使えるブラウザでは、映像より細かい「写真」で撮る
+    if ('ImageCapture' in window) blob = await new ImageCapture(camStream.getVideoTracks()[0]).takePhoto();
+  } catch { blob = null; }
+  if (!blob) {
+    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext('2d').drawImage(v, 0, 0);
+    blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+  }
+  stopCamView();
+  if (!blob) return;
+  const f = new File([blob], 'photo.jpg', { type: blob.type || 'image/jpeg' });
+  photoState.mode = mode;
+  if (mode === 'score') scReadBoard(f); else readPhoto(f);
+}
+addEventListener('hashchange', stopCamView);
+
 /* ---------- 遊び方（説明書 A4 表裏 と同じ順番・同じ絵。絵は説明書から切り出し） ---------- */
 VIEWS.rules = () => {
   const img = (name, alt, cls = '') => `<img class="rimg ${cls}" src="img/rules/${name}.jpg" alt="${alt}" loading="lazy" decoding="async">`;
@@ -950,7 +1003,10 @@ function renderPhotoResult() {
   out.querySelectorAll('.month-sel').forEach(el => el.addEventListener('change', () => { photoState.rows[+el.dataset.i].month = +el.value; photoState.rows[+el.dataset.i].sureNum = true; renderPhotoResult(); }));
   out.querySelectorAll('.photo-use input').forEach(el => el.addEventListener('change', () => { photoState.rows[+el.dataset.i].use = el.checked; renderPhotoResult(); }));
 }
-ACT.photoPick = () => openPhotoPick();
+ACT.photoPick = () => openCamView();
+ACT.camClose = () => stopCamView();
+ACT.camShoot = () => camShoot();
+ACT.camMode = el => { photoPickMode = el.dataset.v; const m = $('#cvModes'); if (m) { m.innerHTML = camModeHtml(); const g = m.querySelector(`[data-v="${photoPickMode}"]`); if (g) g.focus(); } };
 ACT.photoPickMode = el => { photoPickMode = el.dataset.v; const d = $('#psheet'); if (d) { d.innerHTML = photoPickHtml(); const g = d.querySelector(`[data-v="${photoPickMode}"]`); if (g) g.focus(); } };
 ACT.photoPickClose = () => { const d = $('#psheet'); if (d) d.close(); };
 ACT.photoColor = el => { photoState.color = el.dataset.v; renderPhotoResult(); };
