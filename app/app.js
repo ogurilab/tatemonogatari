@@ -990,7 +990,8 @@ VIEWS.score = () => {
 
 /** 色を暗くする（駒の横の面の影） */
 const shade = (hex, f) => '#' + hex.slice(1).match(/../g).map(h => Math.round(parseInt(h, 16) * f).toString(16).padStart(2, '0')).join('');
-/** スタンプの駒の絵。持ち手（色・白い穴）が上、白い柄と台、いちばん下に色のスタンプの面。
+const WOOD = ['#e2b37c', '#c08a52', '#8f5f33'];   // 木質フィラメントの茶色（明るい所・横の面・下のふた）
+/** スタンプの駒の絵。持ち手（色・木の色の穴）が上、木の色の柄と台、いちばん下に色のスタンプの面。
  * 駒ぜんたいを、面が見える角度にかたむけ、面には白い字で点数（面の角度に合わせて字もかたむく） */
 function scPiece(k, total) {
   const c = SC_CSS[k], d = shade(c, .6), n = String(total).length, fs = n > 2 ? 21 : n > 1 ? 29 : 36;
@@ -1002,9 +1003,9 @@ function scPiece(k, total) {
     <ellipse cx="58" cy="93" rx="32" ry="5" fill="rgba(31,51,80,.16)"/>
     <g transform="translate(52 52) rotate(-32)">
       ${cyl(13, -40, -27, c, d, '#fff')}
-      <ellipse cx="-6" cy="-31" rx="2.4" ry="3" fill="#fff"/><ellipse cx="0" cy="-30" rx="2.6" ry="3.2" fill="#fff"/><ellipse cx="6" cy="-31" rx="2.4" ry="3" fill="#fff"/>
-      ${cyl(6, -27, -6, '#f2ede3', '#d8cfbf', '#fff')}
-      ${cyl(34, -6, 4, '#e9e5dc', '#cfc8ba', '#fff')}
+      <ellipse cx="-6" cy="-31" rx="2.4" ry="3" fill="${WOOD[0]}"/><ellipse cx="0" cy="-30" rx="2.6" ry="3.2" fill="${WOOD[0]}"/><ellipse cx="6" cy="-31" rx="2.4" ry="3" fill="${WOOD[0]}"/>
+      ${cyl(6, -27, -6, WOOD[1], WOOD[2], WOOD[0])}
+      ${cyl(34, -6, 4, WOOD[1], WOOD[2], WOOD[0])}
       ${cyl(31, 4, 9, d, c)}
       <text transform="translate(0 10) scale(1 .5)" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" fill="#fff">${total}</text>
     </g>
