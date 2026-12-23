@@ -995,7 +995,7 @@ const WOOD = ['#e2b37c', '#c08a52', '#8f5f33'];   // 木質フィラメントの
  * 丸い台・丸い柄・六角柱の持ち手。持ち手の側面の丸いくぼみに、その人の色のレジン。
  * 下から見上げる角度にして、台の下の面に点数（その人の色）。数字が読みやすいように、かたむきは小さく、面は大きく見せる */
 function scPiece(k, total) {
-  const c = SC_CSS[k], d = shade(c, .7), n = String(total).length, fs = n > 2 ? 27 : n > 1 ? 36 : 42;
+  const c = SC_CSS[k], d = shade(c, .7), n = String(total).length, fs = n > 2 ? 32 : 42;   // 1けたも2けたも同じ大きさの字
   const LINE = '#4a2e14', O = `stroke="${LINE}" stroke-width="1.6" stroke-linejoin="round"`;   // 形がわかるように、外のふちに線
   const K = .8, Y = v => f(32 + (v - 32) * .72), f = v => +v.toFixed(2);
   // 下から見上げるので、いちばん奥の持ち手から描き、柄、台、下の面の順に手前へ重ねる
@@ -1007,16 +1007,16 @@ function scPiece(k, total) {
   const R = 18.6, h = f(R * K * .866), yt = Y(-44), yb = Y(-20);
   const face = (x0, x1, dy0, dy1, fill) => `<path d="M${x0} ${f(yt - dy0)}L${x1} ${f(yt - dy1)}V${f(yb - dy1)}L${x0} ${f(yb - dy0)}Z" fill="${fill}" ${O}/>`;
   const dimple = (cx, cy, rx) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="4.6" fill="${c}" stroke="${LINE}" stroke-width="1"/><ellipse cx="${f(cx - rx * .25)}" cy="${f(cy - 2)}" rx="${f(rx * .35)}" ry="1.6" fill="#fff" opacity=".45"/>`;
-  return `<svg class="sc-piece" viewBox="-60 -62 120 124" aria-hidden="true">
-    <ellipse cx="6" cy="58" rx="40" ry="4" fill="rgba(31,51,80,.16)"/>
+  return `<svg class="sc-piece" viewBox="-44 -50 94 108" aria-hidden="true">
+    <ellipse cx="8" cy="54" rx="40" ry="3" fill="rgba(31,51,80,.16)"/>
     <g transform="translate(0 -8) rotate(-12)">
       ${face(-R, -R / 2, 0, h, WOOD[0])}${face(-R / 2, R / 2, h, h, WOOD[1])}${face(R / 2, R, h, 0, shade(WOOD[1], .85))}
       <path d="M${-R} ${yb}L${-R / 2} ${f(yb - h)}L${R / 2} ${f(yb - h)}L${R} ${yb}L${R / 2} ${f(yb + h)}L${-R / 2} ${f(yb + h)}Z" fill="${WOOD[2]}" ${O}/>
       ${dimple(f(-R * .75), f((yt + yb) / 2 - h / 2), 2.6)}${dimple(0, f((yt + yb) / 2 - h), 5.4)}${dimple(f(R * .75), f((yt + yb) / 2 - h / 2), 2.6)}
       ${cyl(11.5, Y(-21), Y(13), WOOD[1], WOOD[2], WOOD[0])}
-      ${cyl(28.75, Y(13), 32, WOOD[1], WOOD[2], WOOD[0])}
-      <ellipse cx="0" cy="32" rx="27.4" ry="${f(27.4 * K)}" fill="${WOOD[0]}" ${O}/>
-      <text transform="translate(0 33) scale(1 .82)" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" fill="${d}">${total}</text>
+      ${cyl(36, Y(13), 32, WOOD[1], WOOD[2], WOOD[0])}
+      <ellipse cx="0" cy="32" rx="34.6" ry="${f(34.6 * K)}" fill="${WOOD[0]}" ${O}/>
+      <text transform="translate(0 33) scale(1 .82)" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" letter-spacing="-1" fill="${d}">${total}</text>
     </g>
   </svg>`;
 }

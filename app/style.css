@@ -731,3 +731,7 @@ body { padding-top: calc(58px + env(safe-area-inset-top)); }
 .sc-piece { display: block; width: 100%; max-width: 84px; height: auto; font-family: inherit; transition: transform .15s; }
 .sc-tab[aria-selected="true"] .sc-piece { transform: translateY(3px) scaleY(.97); }
 @media (prefers-reduced-motion: reduce) { .sc-piece { transition: none; } }
+/* 駒を大きく：わくいっぱいに描く */
+.sc-tabs { gap: 4px; }
+.sc-tab { padding: 4px 0 2px; }
+.sc-piece { max-width: none; }
