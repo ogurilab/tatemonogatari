@@ -990,19 +990,19 @@ VIEWS.score = () => {
 
 /** 色を暗くする（駒の横の面の影） */
 const shade = (hex, f) => '#' + hex.slice(1).match(/../g).map(h => Math.round(parseInt(h, 16) * f).toString(16).padStart(2, '0')).join('');
-/** スタンプの駒を、ななめ上から見た絵。上の面に点数を書く（面に合わせて、たてに少しつぶす） */
+/** スタンプの駒を、少し下から見た絵。持ち手が上、スタンプの面が下。下の面に点数を書き、いまから押すように見せる */
 function scPiece(k, total) {
   const c = SC_CSS[k], d = shade(c, .62), n = String(total).length, fs = n > 2 ? 30 : n > 1 ? 40 : 44;
   return `<svg class="sc-piece" viewBox="0 0 100 100" aria-hidden="true">
-    <ellipse cx="50" cy="94" rx="42" ry="5" fill="rgba(31,51,80,.14)"/>
-    <path d="M12 83v6a38 8 0 0 0 76 0v-6z" fill="${d}"/><ellipse cx="50" cy="83" rx="38" ry="8" fill="${c}"/>
-    <ellipse cx="50" cy="83" rx="12" ry="3" fill="${d}"/>
-    <rect x="38" y="58" width="24" height="25" fill="#efe8da"/><rect x="38" y="58" width="6" height="25" fill="#fbf8f1"/><rect x="56" y="58" width="6" height="25" fill="#ddd4c2"/>
-    <path d="M8 34v20a42 12 0 0 0 84 0v-20z" fill="${d}"/>
-    <path d="M8 34v20a42 12 0 0 0 42 12v-32z" fill="${c}"/>
-    <ellipse cx="24" cy="52" rx="4.5" ry="5.5" fill="#fff" opacity=".92"/><ellipse cx="42" cy="56" rx="5" ry="6" fill="#fff" opacity=".92"/><ellipse cx="60" cy="56" rx="5" ry="6" fill="#fff" opacity=".88"/><ellipse cx="77" cy="52" rx="4.5" ry="5.5" fill="#fff" opacity=".82"/>
-    <ellipse cx="50" cy="34" rx="42" ry="19" fill="#fff" stroke="${d}" stroke-width="2.5"/>
-    <text transform="translate(50 35) scale(1 .74)" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" fill="${c}">${total}</text>
+    <ellipse cx="50" cy="94" rx="34" ry="4" fill="rgba(31,51,80,.14)"/>
+    <path d="M30 10a20 5 0 0 1 40 0v12a20 6 0 0 1 -40 0z" fill="${d}"/>
+    <path d="M30 10a20 5 0 0 1 20 -5v23a20 6 0 0 1 -20 -6z" fill="${c}"/>
+    <ellipse cx="38" cy="16" rx="3" ry="3.6" fill="#fff" opacity=".92"/><ellipse cx="50" cy="17" rx="3.2" ry="3.8" fill="#fff" opacity=".92"/><ellipse cx="62" cy="16" rx="3" ry="3.6" fill="#fff" opacity=".85"/>
+    <rect x="39" y="26" width="22" height="20" fill="#efe8da"/><rect x="39" y="26" width="6" height="20" fill="#fbf8f1"/><rect x="55" y="26" width="6" height="20" fill="#ddd4c2"/>
+    <path d="M8 50a42 9 0 0 1 84 0v14H8z" fill="${d}"/>
+    <path d="M8 50a42 9 0 0 1 42 -9v23H8z" fill="${c}"/>
+    <ellipse cx="50" cy="64" rx="42" ry="19" fill="#fff" stroke="${d}" stroke-width="2.5"/>
+    <text transform="translate(50 65) scale(1 .74)" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" fill="${c}">${total}</text>
   </svg>`;
 }
 /** edit: 入力の欄も作り直すか（人を切りかえたとき）。打っている途中は結果だけ書きかえる */
