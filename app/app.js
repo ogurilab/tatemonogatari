@@ -426,36 +426,42 @@ VIEWS.look = () => ({
   after() { startScan(); },
 });
 
-// カメラで撮って「ルートを作る」（自分のカード12まい）か「点数を計算する」（ゲームの終わりの盤面）かを、上で選ぶ
-VIEWS.photo = () => {
-  const score = photoState.mode === 'score';
-  return {
-    title: R('カメラで{読|よ}む'), back: false,   // 最初の画面（下のメニューで行き来する）
-    html: `
-  <div class="seg photo-mode" role="group" aria-label="何を読む？">
-    <button type="button" data-act="photoMode" data-v="route" aria-pressed="${!score}">🗺️ ${R('ルート')}</button>
-    <button type="button" data-act="photoMode" data-v="score" aria-pressed="${score}">🧮 ${R('{計算|けいさん}')}</button>
-  </div>
-  ${score ? `
-  <p class="muted photo-hint">${R('ゲームの{終|お}わりの{盤面|ばんめん}を、ぜんぶ{入|はい}るように{真上|まうえ}から{撮|と}ってね。')}</p>
-  <label class="btn primary" style="cursor:pointer;width:100%"><span class="ico">📷</span>${R('{盤面|ばんめん}を{撮|と}る')}<input type="file" accept="image/*" capture="environment" class="board-in" hidden></label>` : `
-  <p class="muted photo-hint">${R('{自分|じぶん}のスタンプがのったカードを{並|なら}べて{撮|と}ってね。')}</p>
+// 「写真を撮る」をおすと、ずかんの「区分」のようなシートが出て、「ルート」（自分のカード12まい）か「計算」（ゲームの終わりの盤面）かを選ぶ。選ぶとカメラが開く
+VIEWS.photo = () => ({
+  title: R('カメラで{読|よ}む'), back: false,   // 最初の画面（下のメニューで行き来する）
+  html: `
   <div class="row">
-    <label class="btn primary" style="cursor:pointer"><span class="ico">📷</span>${R('{写真|しゃしん}を{撮|と}る')}<input type="file" accept="image/*" capture="environment" class="photo-in" hidden></label>
+    <button type="button" class="btn primary" data-act="photoPick"><span class="ico">📷</span>${R('{写真|しゃしん}を{撮|と}る')}</button>
     <label class="btn" style="cursor:pointer"><span class="ico">🖼️</span>${R('アルバム')}<input type="file" accept="image/*" class="photo-in" hidden></label>
-  </div>`}
+  </div>
   <div id="photoOut"></div>
-  ${score ? '' : `<section class="panel photo-more">
+  <section class="panel photo-more">
     <h3>${R('カード{一覧|いちらん}から{足|た}す')}</h3>
     <a class="btn" href="#/zukan" style="width:100%"><span class="ico">📖</span>${R('カード{一覧|いちらん}を{開|ひら}く')}</a>
-  </section>`}`,
-    after() {
-      document.querySelectorAll('.photo-in').forEach(i => i.addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) readPhoto(f); }));
-      document.querySelectorAll('.board-in').forEach(i => i.addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) scReadBoard(f); }));
-      if (score) { if (scBoard.res) scBoardRender(); } else if (photoState.res) renderPhotoResult();
-    },
-  };
-};
+  </section>`,
+  after() {
+    document.querySelectorAll('.photo-in').forEach(i => i.addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) { photoState.mode = 'route'; readPhoto(f); } }));
+    if (photoState.mode === 'score') { if (scBoard.res) scBoardRender(); } else if (photoState.res) renderPhotoResult();
+  },
+});
+function openPhotoPick() {
+  let d = $('#psheet');
+  if (!d) { d = document.createElement('dialog'); d.id = 'psheet'; d.className = 'sheet'; document.body.append(d);
+    d.addEventListener('click', e => { if (e.target === d) d.close(); });   // 外がわをおすと、とじる
+  }
+  const chip = (mode, ico, label) => `<label class="chip" style="cursor:pointer"><span aria-hidden="true">${ico}</span> ${R(label)}<input type="file" accept="image/*" capture="environment" data-mode="${mode}" hidden></label>`;
+  d.innerHTML = `<div class="sheet-head"><h2>${R('{何|なに}を{読|よ}む？')}</h2><button class="sheet-x" type="button" data-act="photoPickClose" aria-label="とじる">×</button></div>
+    <div class="chips wrap photo-pick" role="group" aria-label="何を読む？">${chip('route', '🗺️', 'ルート')}${chip('score', '🧮', '{計算|けいさん}')}</div>
+    <p class="muted photo-hint"><b>${R('ルート')}</b>：${R('{自分|じぶん}のスタンプがのったカードを{並|なら}べて{撮|と}る')}<br><b>${R('{計算|けいさん}')}</b>：${R('ゲームの{終|お}わりの{盤面|ばんめん}をぜんぶ、{真上|まうえ}から{撮|と}る')}</p>`;
+  d.querySelectorAll('input[type=file]').forEach(i => i.addEventListener('change', e => {
+    const f = e.target.files[0], mode = e.target.dataset.mode; e.target.value = ''; d.close();
+    if (!f) return;
+    photoState.mode = mode;
+    if (mode === 'score') scReadBoard(f); else readPhoto(f);
+  }));
+  d.showModal();
+}
+addEventListener('hashchange', () => { const d = $('#psheet'); if (d && d.open) d.close(); });
 
 /* ---------- 遊び方（説明書 A4 表裏 と同じ順番・同じ絵。絵は説明書から切り出し） ---------- */
 VIEWS.rules = () => {
@@ -937,7 +943,8 @@ function renderPhotoResult() {
   out.querySelectorAll('.month-sel').forEach(el => el.addEventListener('change', () => { photoState.rows[+el.dataset.i].month = +el.value; photoState.rows[+el.dataset.i].sureNum = true; renderPhotoResult(); }));
   out.querySelectorAll('.photo-use input').forEach(el => el.addEventListener('change', () => { photoState.rows[+el.dataset.i].use = el.checked; renderPhotoResult(); }));
 }
-ACT.photoMode = el => { photoState.mode = el.dataset.v; rerender(); };
+ACT.photoPick = () => openPhotoPick();
+ACT.photoPickClose = () => { const d = $('#psheet'); if (d) d.close(); };
 ACT.photoColor = el => { photoState.color = el.dataset.v; renderPhotoResult(); };
 ACT.photoToRoute = () => {
   const mine = photoState.rows.filter(r => r.color === photoState.color && r.use && r.id !== 'warp').sort((a, b) => a.month - b.month);
