@@ -724,3 +724,10 @@ body { padding-top: calc(58px + env(safe-area-inset-top)); }
 .sc-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .sc-cell .sc-step { height: 44px; }
 .sc-cell .sc-sub { text-align: center; font-size: 15px; }
+
+/* 計算：人ごとのタブは、その人の色のスタンプの駒。上の面に点数だけを書く。えらんでいる人の駒は、ぐっと押したように少し下がる */
+.sc-tab { min-height: 0; padding: 6px 2px 2px; border: 3px solid transparent; border-top-width: 3px; background: transparent; box-shadow: none; }
+.sc-tab[aria-selected="true"] { border-color: var(--c); background: #fff; box-shadow: var(--shadow); }
+.sc-piece { display: block; width: 100%; max-width: 84px; height: auto; font-family: inherit; transition: transform .15s; }
+.sc-tab[aria-selected="true"] .sc-piece { transform: translateY(3px) scaleY(.97); }
+@media (prefers-reduced-motion: reduce) { .sc-piece { transition: none; } }

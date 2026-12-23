@@ -988,11 +988,28 @@ VIEWS.score = () => {
   };
 };
 
+/** 色を暗くする（駒の横の面の影） */
+const shade = (hex, f) => '#' + hex.slice(1).match(/../g).map(h => Math.round(parseInt(h, 16) * f).toString(16).padStart(2, '0')).join('');
+/** スタンプの駒を、ななめ上から見た絵。上の面に点数を書く（面に合わせて、たてに少しつぶす） */
+function scPiece(k, total) {
+  const c = SC_CSS[k], d = shade(c, .62), n = String(total).length, fs = n > 2 ? 30 : n > 1 ? 40 : 44;
+  return `<svg class="sc-piece" viewBox="0 0 100 100" aria-hidden="true">
+    <ellipse cx="50" cy="94" rx="42" ry="5" fill="rgba(31,51,80,.14)"/>
+    <path d="M12 83v6a38 8 0 0 0 76 0v-6z" fill="${d}"/><ellipse cx="50" cy="83" rx="38" ry="8" fill="${c}"/>
+    <ellipse cx="50" cy="83" rx="12" ry="3" fill="${d}"/>
+    <rect x="38" y="58" width="24" height="25" fill="#efe8da"/><rect x="38" y="58" width="6" height="25" fill="#fbf8f1"/><rect x="56" y="58" width="6" height="25" fill="#ddd4c2"/>
+    <path d="M8 34v20a42 12 0 0 0 84 0v-20z" fill="${d}"/>
+    <path d="M8 34v20a42 12 0 0 0 42 12v-32z" fill="${c}"/>
+    <ellipse cx="24" cy="52" rx="4.5" ry="5.5" fill="#fff" opacity=".92"/><ellipse cx="42" cy="56" rx="5" ry="6" fill="#fff" opacity=".92"/><ellipse cx="60" cy="56" rx="5" ry="6" fill="#fff" opacity=".88"/><ellipse cx="77" cy="52" rx="4.5" ry="5.5" fill="#fff" opacity=".82"/>
+    <ellipse cx="50" cy="34" rx="42" ry="19" fill="#fff" stroke="${d}" stroke-width="2.5"/>
+    <text transform="translate(50 35) scale(1 .74)" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" fill="${c}">${total}</text>
+  </svg>`;
+}
 /** edit: 入力の欄も作り直すか（人を切りかえたとき）。打っている途中は結果だけ書きかえる */
 function renderScore(edit) {
   const res = scoreCalc(), by = Object.fromEntries(res.map(r => [r.k, r]));
   const tabs = $('#scTabs'); if (!tabs) return;
-  tabs.innerHTML = SC.players.map(k => `<button role="tab" class="sc-tab" data-act="scSel" data-v="${k}" aria-selected="${k === SC.sel}" style="--c:${SC_CSS[k]}"><span>${SC_LABEL[k]}</span><b>${by[k].total}</b><small>${R('{点|てん}')}</small></button>`).join('');
+  tabs.innerHTML = SC.players.map(k => `<button role="tab" class="sc-tab" data-act="scSel" data-v="${k}" aria-selected="${k === SC.sel}" aria-label="${SC_LABEL[k]} ${by[k].total}点" style="--c:${SC_CSS[k]}">${scPiece(k, by[k].total)}</button>`).join('');
   if (edit) {
     const d = SC.n[SC.sel], row = (key, label, pts, color) => {
       const v = d.c[key];
