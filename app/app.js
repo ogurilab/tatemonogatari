@@ -990,19 +990,24 @@ VIEWS.score = () => {
 
 /** 色を暗くする（駒の横の面の影） */
 const shade = (hex, f) => '#' + hex.slice(1).match(/../g).map(h => Math.round(parseInt(h, 16) * f).toString(16).padStart(2, '0')).join('');
-/** スタンプの駒を、少し下から見た絵。持ち手が上、スタンプの面が下。下の面に点数を書き、いまから押すように見せる */
+/** スタンプの駒の絵。持ち手（色・白い穴）が上、白い柄と台、いちばん下に色のスタンプの面。
+ * 駒ぜんたいを、面が見える角度にかたむけ、面には白い字で点数（面の角度に合わせて字もかたむく） */
 function scPiece(k, total) {
-  const c = SC_CSS[k], d = shade(c, .62), n = String(total).length, fs = n > 2 ? 30 : n > 1 ? 40 : 44;
+  const c = SC_CSS[k], d = shade(c, .6), n = String(total).length, fs = n > 2 ? 21 : n > 1 ? 29 : 36;
+  // 円柱：上の線は上半分の弧、横の面、下のふたは下から見えるので楕円ごと描く（たて:よこ = 1:2）
+  const cyl = (rx, y0, y1, side, bottom, hi) => `<path d="M${-rx} ${y0}A${rx} ${rx / 2} 0 0 1 ${rx} ${y0}V${y1}A${rx} ${rx / 2} 0 0 1 ${-rx} ${y1}Z" fill="${side}"/>
+    ${hi ? `<path d="M${-rx} ${y0}A${rx} ${rx / 2} 0 0 1 ${-rx * .35} ${y0 - rx * .47}V${y1 - rx * .47}A${rx} ${rx / 2} 0 0 0 ${-rx} ${y1}Z" fill="${hi}" opacity=".55"/>` : ''}
+    <ellipse cx="0" cy="${y1}" rx="${rx}" ry="${rx / 2}" fill="${bottom}"/>`;
   return `<svg class="sc-piece" viewBox="0 0 100 100" aria-hidden="true">
-    <ellipse cx="50" cy="94" rx="34" ry="4" fill="rgba(31,51,80,.14)"/>
-    <path d="M30 10a20 5 0 0 1 40 0v12a20 6 0 0 1 -40 0z" fill="${d}"/>
-    <path d="M30 10a20 5 0 0 1 20 -5v23a20 6 0 0 1 -20 -6z" fill="${c}"/>
-    <ellipse cx="38" cy="16" rx="3" ry="3.6" fill="#fff" opacity=".92"/><ellipse cx="50" cy="17" rx="3.2" ry="3.8" fill="#fff" opacity=".92"/><ellipse cx="62" cy="16" rx="3" ry="3.6" fill="#fff" opacity=".85"/>
-    <rect x="39" y="26" width="22" height="20" fill="#efe8da"/><rect x="39" y="26" width="6" height="20" fill="#fbf8f1"/><rect x="55" y="26" width="6" height="20" fill="#ddd4c2"/>
-    <path d="M8 50a42 9 0 0 1 84 0v14H8z" fill="${d}"/>
-    <path d="M8 50a42 9 0 0 1 42 -9v23H8z" fill="${c}"/>
-    <ellipse cx="50" cy="64" rx="42" ry="19" fill="#fff" stroke="${d}" stroke-width="2.5"/>
-    <text transform="translate(50 65) scale(1 .74)" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" fill="${c}">${total}</text>
+    <ellipse cx="54" cy="93" rx="32" ry="5" fill="rgba(31,51,80,.16)"/>
+    <g transform="translate(48 50) rotate(-20)">
+      ${cyl(13, -40, -27, c, d, '#fff')}
+      <ellipse cx="-6" cy="-31" rx="2.4" ry="3" fill="#fff"/><ellipse cx="0" cy="-30" rx="2.6" ry="3.2" fill="#fff"/><ellipse cx="6" cy="-31" rx="2.4" ry="3" fill="#fff"/>
+      ${cyl(6, -27, -6, '#f2ede3', '#d8cfbf', '#fff')}
+      ${cyl(34, -6, 4, '#e9e5dc', '#cfc8ba', '#fff')}
+      ${cyl(31, 4, 9, d, c)}
+      <text transform="translate(0 10) scale(1 .5)" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" fill="#fff">${total}</text>
+    </g>
   </svg>`;
 }
 /** edit: 入力の欄も作り直すか（人を切りかえたとき）。打っている途中は結果だけ書きかえる */
