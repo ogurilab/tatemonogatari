@@ -444,22 +444,29 @@ VIEWS.photo = () => ({
     if (photoState.mode === 'score') { if (scBoard.res) scBoardRender(); } else if (photoState.res) renderPhotoResult();
   },
 });
+let photoPickMode = 'route';   // シートで選んでいる方（はじめはいつもルート）
+function photoPickHtml() {
+  const m = photoPickMode;
+  const chip = (mode, ico, label) => `<button class="chip" type="button" role="radio" data-act="photoPickMode" data-v="${mode}" aria-checked="${m === mode}" aria-pressed="${m === mode}"><span aria-hidden="true">${ico}</span> ${R(label)}</button>`;
+  return `<div class="sheet-head"><h2>${R('{何|なに}を{読|よ}む？')}</h2><button class="sheet-x" type="button" data-act="photoPickClose" aria-label="とじる">×</button></div>
+    <div class="chips wrap photo-pick" role="radiogroup" aria-label="何を読む？">${chip('route', '🗺️', 'ルート')}${chip('score', '🧮', '{計算|けいさん}')}</div>
+    <p class="muted photo-hint">${m === 'score' ? R('ゲームの{終|お}わりの{盤面|ばんめん}をぜんぶ、{真上|まうえ}から{撮|と}ってね。') : R('{自分|じぶん}のスタンプがのったカードを{並|なら}べて{撮|と}ってね。')}</p>
+    <div class="sheet-foot"><label class="btn primary" style="cursor:pointer"><span class="ico">📷</span>${R('{撮|と}る')}<input type="file" accept="image/*" capture="environment" id="pickIn" hidden></label></div>`;
+}
 function openPhotoPick() {
   let d = $('#psheet');
   if (!d) { d = document.createElement('dialog'); d.id = 'psheet'; d.className = 'sheet'; document.body.append(d);
     d.addEventListener('click', e => { if (e.target === d) d.close(); });   // 外がわをおすと、とじる
+    d.addEventListener('change', e => {
+      if (e.target.id !== 'pickIn') return;
+      const f = e.target.files[0], mode = photoPickMode; e.target.value = ''; d.close();
+      if (!f) return;
+      photoState.mode = mode;
+      if (mode === 'score') scReadBoard(f); else readPhoto(f);
+    });
   }
-  const chip = (mode, ico, label) => `<label class="chip" style="cursor:pointer"><span aria-hidden="true">${ico}</span> ${R(label)}<input type="file" accept="image/*" capture="environment" data-mode="${mode}" hidden></label>`;
-  d.innerHTML = `<div class="sheet-head"><h2>${R('{何|なに}を{読|よ}む？')}</h2><button class="sheet-x" type="button" data-act="photoPickClose" aria-label="とじる">×</button></div>
-    <div class="chips wrap photo-pick" role="group" aria-label="何を読む？">${chip('route', '🗺️', 'ルート')}${chip('score', '🧮', '{計算|けいさん}')}</div>
-    <p class="muted photo-hint"><b>${R('ルート')}</b>：${R('{自分|じぶん}のスタンプがのったカードを{並|なら}べて{撮|と}る')}<br><b>${R('{計算|けいさん}')}</b>：${R('ゲームの{終|お}わりの{盤面|ばんめん}をぜんぶ、{真上|まうえ}から{撮|と}る')}</p>`;
-  d.querySelectorAll('input[type=file]').forEach(i => i.addEventListener('change', e => {
-    const f = e.target.files[0], mode = e.target.dataset.mode; e.target.value = ''; d.close();
-    if (!f) return;
-    photoState.mode = mode;
-    if (mode === 'score') scReadBoard(f); else readPhoto(f);
-  }));
-  d.showModal();
+  photoPickMode = 'route';
+  d.innerHTML = photoPickHtml(); d.showModal();
 }
 addEventListener('hashchange', () => { const d = $('#psheet'); if (d && d.open) d.close(); });
 
@@ -944,6 +951,7 @@ function renderPhotoResult() {
   out.querySelectorAll('.photo-use input').forEach(el => el.addEventListener('change', () => { photoState.rows[+el.dataset.i].use = el.checked; renderPhotoResult(); }));
 }
 ACT.photoPick = () => openPhotoPick();
+ACT.photoPickMode = el => { photoPickMode = el.dataset.v; const d = $('#psheet'); if (d) { d.innerHTML = photoPickHtml(); const g = d.querySelector(`[data-v="${photoPickMode}"]`); if (g) g.focus(); } };
 ACT.photoPickClose = () => { const d = $('#psheet'); if (d) d.close(); };
 ACT.photoColor = el => { photoState.color = el.dataset.v; renderPhotoResult(); };
 ACT.photoToRoute = () => {
