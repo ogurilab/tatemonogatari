@@ -562,6 +562,8 @@ a { color: var(--navy); }
 .sc-hint { display: block; color: var(--navy); font-weight: 700; font-size: 13px; }
 .sc-win { color: var(--navy); font-weight: 800; font-size: 21px; text-align: center; padding: 2px 0; margin: 0 0 6px; }   /* ボタンに見えないよう、背景も枠もなし */
 .sc-wc { display: inline-block; width: .8em; height: .8em; border-radius: 50%; background: var(--c); margin: 0 4px 0 6px; vertical-align: -.05em; }
+.sc-wl { padding: 0 4px 5px; background: var(--u) left bottom / 100% 5px no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.sc-win.tie { font-size: 17px; line-height: 1.9; }   /* 同点は名前が長くなるので少し小さく */   /* 勝っている人の色の下線 */
 .sc-win-none { color: var(--ink-2); font-size: 15px; font-weight: 600; }
 
 /* カード図鑑：下に固定する「地図で見る」「ルートに入れる」（旅行・地図アプリの詳細画面の、下に固定したボタンの帯の形） */
