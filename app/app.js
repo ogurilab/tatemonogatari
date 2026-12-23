@@ -996,15 +996,15 @@ function renderScore(edit) {
   if (edit) {
     const d = SC.n[SC.sel], row = (key, label, pts, color) => {
       const v = d.c[key];
-      return `<div class="sc-row"><span class="rpt" style="background:${color}">${label}</span>
-        <button class="sc-step" data-act="scStep" data-key="${key}" data-d="-1" aria-label="${label}を1まいへらす">－</button>
+      return `<div class="sc-cell"><span class="rpt" style="background:${color}">${label}</span>
         <input class="sc-num" type="number" inputmode="numeric" min="0" max="${scMax(key)}" value="${v}" data-key="${key}" aria-label="${label}の枚数">
-        <button class="sc-step" data-act="scStep" data-key="${key}" data-d="1" aria-label="${label}を1まいふやす">＋</button>
+        <div class="sc-steps"><button class="sc-step" data-act="scStep" data-key="${key}" data-d="-1" aria-label="${label}を1まいへらす">－</button>
+        <button class="sc-step" data-act="scStep" data-key="${key}" data-d="1" aria-label="${label}を1まいふやす">＋</button></div>
         <span class="sc-sub" data-sub="${key}">${v * pts}${R('{点|てん}')}</span></div>`;
     };
     $('#scEdit').style.setProperty('--c', SC_CSS[SC.sel]);
     $('#scEdit').innerHTML = `<h3>${R(`${SC_LABEL[SC.sel]}の{人|ひと}のカード`)}</h3>
-      ${[5, 4, 3, 2, 1, 0].map(i => row(i, `${i + 1}点`, i + 1, POINT_COLOR[i + 1])).join('')}
+      <div class="sc-grid">${[5, 4, 3, 2, 1, 0].map(i => row(i, `${i + 1}点`, i + 1, POINT_COLOR[i + 1])).join('')}</div>
       <p class="muted sc-note">${R('{観光|かんこう}バスは1{点|てん}に{入|い}れてね。')}</p>`;
     $('#scEdit').querySelectorAll('.sc-num').forEach(el => el.addEventListener('input', () => scSet(el.dataset.key, el.value, false)));
     $('#scEdit').querySelectorAll('.sc-num').forEach(el => el.addEventListener('change', () => scSet(el.dataset.key, el.value, true)));

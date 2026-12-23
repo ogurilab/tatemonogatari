@@ -715,3 +715,12 @@ body[data-page="zukan"] main:has(.zp-mini) { padding-bottom: calc(170px + var(--
    引っぱって再読み込みはできるように、はね返りは止めない（止めると再読み込みもできなくなる） */
 .bar { position: fixed; top: 0; left: 0; right: 0; }
 body { padding-top: calc(58px + env(safe-area-inset-top)); }
+
+/* 計算：枚数の入力は1段に3つ。上の段に 6・5・4点、下の段に 3・2・1点 */
+.sc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
+.sc-cell { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 6px; border: 1px solid var(--line); border-radius: 14px; background: #fff; text-align: center; }
+.sc-cell .rpt { align-self: center; font-size: 16px; min-width: 56px; }
+.sc-cell .sc-num { height: 52px; font-size: 28px; }
+.sc-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sc-cell .sc-step { height: 44px; }
+.sc-cell .sc-sub { text-align: center; font-size: 15px; }
