@@ -410,7 +410,8 @@ p { margin: 8px 0; }
   color: var(--ink); text-decoration: none; box-shadow: var(--shadow); border-bottom: 6px solid var(--c);
 }
 .zk:focus-visible { outline: 3px solid var(--juubun); outline-offset: 2px; }
-.zk .zk-ph { width: 100%; height: auto; }
+.zk .zk-ph { width: 100%; height: auto; aspect-ratio: 4 / 3; }   /* 一覧は、名前や点数のない建物の絵（くわしい画面と同じ 4:3） */
+.zk > .pt { position: absolute; right: 8px; bottom: 12px; }
 .zk-nm { padding: 6px 52px 0 10px; font-weight: 700; font-size: 16px; line-height: 1.6; }
 .zk-sub { padding: 0 52px 8px 10px; font-size: 13px; color: var(--ink-2); }
 .zk-look { margin: 4px 0; padding-left: 1.3em; line-height: 1.8; }

@@ -259,7 +259,8 @@ function renderZukan() {
   const q = S.zq.trim().toLowerCase();
   const list = zukanOrder().filter(c => (!S.zcat || c.category === S.zcat) && matchQ(c, q));
   $('#zlist').innerHTML = list.map(c => { const on = S.cur.includes(c.id); return `<li class="${on ? 'on' : ''}"><a class="zk" href="#/zukan/${c.id}" style="--c:${c.color}">
-      ${art(c, 'zk-ph')}
+      ${(([x, y]) => pic(c, 'zk-ph').replace('<img ', `<img style="object-position:${x}% ${y}%" `))(ART_FOCUS[c.id] || [50, 44])}
+      ${pt(c)}
       <span class="zk-nm">${R(c.name_ruby)}</span>
       <span class="zk-sub">${RA(c.city)}</span>
     </a></li>`; }).join('') || `<li class="empty">見つからなかったよ。ことばを かえてみてね。</li>`;
