@@ -1,7 +1,7 @@
 """カードPDF（表）から、アプリの見分け用カード画像 app/cards/<id>.jpg を作る（macOS用）。
 使い方（このフォルダで）:
   swiftc -O img.swift -o img
-  swift render.swift <カード表のPDF>     # page1.png〜 を作る（2.5倍）。今は ver18/たてものがたり_カード_表_イラスト色わく版_65mm.pdf
+  swift render.swift <カード表のPDF>     # page1.png〜 を作る（2.5倍）。今は ver19/カード表_ver2_A4/たてものがたり_カード_表_ver2イラスト_65mm.pdf（ver18 色わく版と同じ並び・同じトンボ位置）
   python3 cut_cards.py
 一覧に出す絵 app/illust/<id>.jpg も、同じ page*.png から
   python3 cut_cards.py ../../app/illust 360
