@@ -303,7 +303,6 @@ function zukanDetail(id) {
       <div class="zp-mini-in">
       <div class="zp-mini-img" aria-hidden="true">${pic(c, 'zp-mini-pic')}</div>
       <div class="zp-mini-nm"><span class="tag">${RA(c.category)}</span><b>${R(c.name_ruby)}</b></div>
-      ${c.heritage_url ? `<a class="zp-mini-on" href="${esc(c.heritage_url)}" target="_blank" rel="noopener"><span aria-hidden="true">🏛️</span><span>${R('{文化遺産|ぶんかいさん}')}<br>オンライン</span></a>` : ''}
       </div>
       ${next ? `<button class="zp-arrow" type="button" data-act="zgo" data-id="${next.id}" data-dir="next" aria-label="となりの文化財（${esc(next.name)}）へ"><span aria-hidden="true">›</span></button>` : '<span class="zp-arrow off"></span>'}
     </div></nav>
