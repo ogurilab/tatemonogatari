@@ -416,13 +416,6 @@ p { margin: 8px 0; }
 .zk-look { margin: 4px 0; padding-left: 1.3em; line-height: 1.8; }
 .zk-online { background: var(--paper); border: 2px solid var(--line); border-radius: var(--radius); padding: 4px 14px 12px; margin: 0 0 12px; }
 .zk-online .btn { width: 100%; }
-.zk-pn { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; margin: 18px 0 12px; }   /* 左右のボタンの間に、何番目か と スライドの案内 */
-.zk-pn .btn { min-width: 0; max-width: 100%; display: flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 15px; padding: 11px 10px 9px; }
-.zk-pn .pn-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* 名前が長いときは「…」。矢印は いつも見せる */
-.zk-pn .btn[data-dir="next"] { justify-self: end; }
-.zk-pn .btn[data-dir="prev"] { justify-self: start; }
-.zk-pn .zk-swipe { margin: 0; font-size: 11px; line-height: 1.35; white-space: nowrap; }
-.zk-swipe { text-align: center; font-size: 13px; color: var(--ink-2); margin: 4px 0 12px; }
 /* 中身だけ動かす（下に固定したボタンの帯は動かさない：#main を動かすと、固定した帯がいっしょに動いてしまう） */
 #main.slide-next > :not(.detail-dock, .zp-mini) { animation: slideNext .22s ease-out; }
 #main.slide-prev > :not(.detail-dock, .zp-mini) { animation: slidePrev .22s ease-out; }
@@ -611,9 +604,6 @@ body[data-page="zukan"] main:has(.detail-dock) { padding-bottom: calc(96px + var
 .zp-box .zk-look { margin: 0; }
 .zp-box + .zk-online { margin-top: 20px; }
 
-/* 何番目か と スライドの案内は、行を分ける（1行にならべると読みにくい） */
-.zk-swipe .zk-no, .zk-swipe span { display: block; }
-.zk-swipe .zk-no { font-size: 16px; color: var(--navy); white-space: nowrap; margin-bottom: 9px; }   /* 下の案内（ふりがなつき）と くっつかないように */
 
 /* 点数の計算：数字の入れ物の中で、数字をきっちり真ん中に
    （スマホやタブレットによっては、数字の入れ物に上下の矢印や内側のすき間が付いて、数字が左や下にずれるため） */
@@ -681,13 +671,13 @@ span.sc-cb { opacity: .45; }
 .sc-bpanel .sc-hint { margin: 8px 0 0; }
 .nav-go { margin: 4px 0 14px; }
 
-/* 図鑑のページ：大きな絵が見えなくなったら、下のボタンのすぐ上に、小さな帯で「絵・区分・名前・文化遺産オンライン」を残す。
-   帯は真ん中にそろえ、左右に「スライドで隣へ」の矢印を置く */
+/* 図鑑のページ：下のボタンのすぐ上に、いつも帯で「区分・名前・文化遺産オンライン」を出す（小さな絵は、大きな絵が見えなくなったら出す）。
+   帯は真ん中にそろえ、左右に「スライドで隣へ」の矢印、上に「何番目か・スライドの案内」を置く */
 .zp-mini { position: fixed; left: 0; right: 0; z-index: 9; padding: 0 8px 6px; pointer-events: none;
   opacity: 0; transform: translateY(12px); transition: opacity .18s, transform .18s; }
 .zp-mini.show { opacity: 1; transform: none; }
 .zp-mini.show .zp-mini-row > * { pointer-events: auto; }
-@media (prefers-reduced-motion: reduce) { .zp-mini { transition: none; } .zp-mini.show .zp-arrow span { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .zp-mini, .zp-mini-img { transition: none; } .zp-mini.show .zp-arrow span { animation: none; } }
 .zp-mini-row { max-width: 560px; margin: 0 auto; display: flex; align-items: center; justify-content: center; gap: 6px; }
 .zp-mini-in { flex: 0 1 420px; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px 8px;
   background: #fffcf4; border: 1px solid #ecdcb8; border-bottom: 4px solid var(--c); border-radius: 14px; box-shadow: 0 4px 14px rgba(31, 51, 80, .2); }
@@ -698,7 +688,14 @@ span.sc-cb { opacity: .45; }
 .zp-mini.show .zp-arrow[data-dir="prev"] span { --dx: -4px; }
 .zp-mini.show .zp-arrow[data-dir="next"] span { --dx: 4px; }
 @keyframes zp-nudge { 50% { transform: translateX(var(--dx)); } }   /* 左右に少し動いて、スライドできることを知らせる */
-.zp-mini-img { flex: none; width: 64px; height: 48px; padding: 3px; border-radius: 6px; background: linear-gradient(135deg, #f1d48f, #c9923f 45%, #f3dca0); }
+.zp-mini-img { flex: none; width: 64px; height: 48px; padding: 3px; border-radius: 6px; background: linear-gradient(135deg, #f1d48f, #c9923f 45%, #f3dca0);
+  transition: width .18s, padding .18s, margin .18s, opacity .18s; }
+.zp-mini:not(.pic-on) .zp-mini-img { width: 0; padding: 0; margin-right: -10px; opacity: 0; }   /* 上で大きな絵が見えているあいだは、小さな絵をしまう */
+/* 帯の上に「何番目か」と「スライドで隣の文化財へ」（もとはページのいちばん下にあったもの） */
+.zp-mini-hint { width: fit-content; max-width: 100%; margin: 0 auto 4px; padding: 0 12px; display: flex; justify-content: center; align-items: baseline; gap: 8px; pointer-events: none;
+  font-size: 12px; font-weight: 700; color: var(--ink-2); line-height: 1.6; background: rgba(255, 252, 244, .96); border-radius: 999px; box-shadow: 0 2px 8px rgba(31, 51, 80, .14); }
+.zp-mini-hint b { color: var(--navy); font-size: 13px; }
+.zp-mini-hint rt { font-size: 7px; }
 .pic.zp-mini-pic { width: 100%; height: 100%; object-fit: cover; border-radius: 3px; border: 0; box-shadow: none; margin: 0; }
 .zp-mini-nm { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
 .zp-mini-nm .tag { font-size: 11px; line-height: 1.5; padding: 0 6px; }
@@ -706,7 +703,7 @@ span.sc-cb { opacity: .45; }
 .zp-mini-on { flex: none; display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 4px 8px; border-radius: 10px;
   background: var(--navy); color: #fff; font-size: 12px; font-weight: 700; line-height: 1.3; text-decoration: none; }
 .zp-mini-on rt { color: rgba(255, 255, 255, .85); }
-body[data-page="zukan"] main:has(.zp-mini) { padding-bottom: calc(152px + var(--tabs) + env(safe-area-inset-bottom)); }   /* 下の帯の分も、文を上げて読めるように */
+body[data-page="zukan"] main:has(.zp-mini) { padding-bottom: calc(176px + var(--tabs) + env(safe-area-inset-bottom)); }   /* 下の帯の分も、文を上げて読めるように */
 
 /* 上の帯は、画面の上に止めておく。スクロールしても、いちばん上で引っぱっても（iPhone のはね返り）、帯は動かない。
    はね返りを止めるとブラウザの「引っぱって再読み込み」も止まるので、アプリで作る（.ptr、app.js の「引っぱって再読み込み」） */
@@ -801,3 +798,7 @@ dialog.camview::backdrop { background: var(--bg); }
   .cv-modes .chip { justify-content: center; }
   .cv-bottom { padding: 0 calc(18px + env(safe-area-inset-right)) 0 18px; }
 }
+/* 計算：いちばん上の1行。カメラで盤面を撮ると自動で計算できることを知らせる */
+.sc-cam { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: var(--ink-2); line-height: 1.7; }
+.sc-cam a { color: var(--juubun); }
+.sc-cam rt { font-size: 8px; }

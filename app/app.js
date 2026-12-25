@@ -295,20 +295,17 @@ function zukanDetail(id) {
       <p>${R('{文化庁|ぶんかちょう}の「{文化遺産|ぶんかいさん}オンライン」に、{正式|せいしき}な{説明|せつめい}がのっているよ。')}</p>
       <a class="btn primary" href="${esc(c.heritage_url)}" target="_blank" rel="noopener"><span class="ico">🏛️</span>${R('{文化遺産|ぶんかいさん}オンラインで{見|み}る')}</a>
     </section>` : ''}
-    <nav class="zk-pn" aria-label="となりのカード">
-      ${prev ? `<button class="btn small" type="button" data-act="zgo" data-id="${prev.id}" data-dir="prev"><span aria-hidden="true">‹</span><span class="pn-nm">${esc(prev.name)}</span></button>` : '<span></span>'}
-      <p class="zk-swipe"><b class="zk-no">${i + 1} / ${order.length}</b><span>${R('スライドで{隣|となり}の{文化財|ぶんかざい}へ')}</span></p>
-      ${next ? `<button class="btn small" type="button" data-act="zgo" data-id="${next.id}" data-dir="next"><span class="pn-nm">${esc(next.name)}</span><span aria-hidden="true">›</span></button>` : '<span></span>'}
-    </nav>
-    <div class="zp-mini" id="zpMini" aria-hidden="true" style="--c:${c.color}"><div class="zp-mini-row">
-      ${prev ? `<button class="zp-arrow" type="button" data-act="zgo" data-id="${prev.id}" data-dir="prev" tabindex="-1" aria-label="となりの文化財（${esc(prev.name)}）へ"><span aria-hidden="true">‹</span></button>` : '<span class="zp-arrow off"></span>'}
+    <nav class="zp-mini" id="zpMini" aria-label="となりの文化財へ" style="--c:${c.color}">
+      <p class="zp-mini-hint"><b>${i + 1} / ${order.length}</b><span>${R('スライドで{隣|となり}の{文化財|ぶんかざい}へ')}</span></p>
+      <div class="zp-mini-row">
+      ${prev ? `<button class="zp-arrow" type="button" data-act="zgo" data-id="${prev.id}" data-dir="prev" aria-label="となりの文化財（${esc(prev.name)}）へ"><span aria-hidden="true">‹</span></button>` : '<span class="zp-arrow off"></span>'}
       <div class="zp-mini-in">
-      <div class="zp-mini-img">${pic(c, 'zp-mini-pic')}</div>
+      <div class="zp-mini-img" aria-hidden="true">${pic(c, 'zp-mini-pic')}</div>
       <div class="zp-mini-nm"><span class="tag">${RA(c.category)}</span><b>${R(c.name_ruby)}</b></div>
-      ${c.heritage_url ? `<a class="zp-mini-on" href="${esc(c.heritage_url)}" target="_blank" rel="noopener" tabindex="-1"><span aria-hidden="true">🏛️</span><span>${R('{文化遺産|ぶんかいさん}')}<br>オンライン</span></a>` : ''}
+      ${c.heritage_url ? `<a class="zp-mini-on" href="${esc(c.heritage_url)}" target="_blank" rel="noopener"><span aria-hidden="true">🏛️</span><span>${R('{文化遺産|ぶんかいさん}')}<br>オンライン</span></a>` : ''}
       </div>
-      ${next ? `<button class="zp-arrow" type="button" data-act="zgo" data-id="${next.id}" data-dir="next" tabindex="-1" aria-label="となりの文化財（${esc(next.name)}）へ"><span aria-hidden="true">›</span></button>` : '<span class="zp-arrow off"></span>'}
-    </div></div>
+      ${next ? `<button class="zp-arrow" type="button" data-act="zgo" data-id="${next.id}" data-dir="next" aria-label="となりの文化財（${esc(next.name)}）へ"><span aria-hidden="true">›</span></button>` : '<span class="zp-arrow off"></span>'}
+    </div></nav>
     <div class="dock detail-dock"><div class="dock-in">
       <a class="btn dk-map" href="${searchUrl(c)}" target="_blank" rel="noopener" aria-label="${esc(c.name)}を地図で見る"><span class="dk-ico" aria-hidden="true">📍</span><span>${R('{地図|ちず}で{見|み}る')}</span></a>
       ${S.cur.includes(c.id)
@@ -318,21 +315,22 @@ function zukanDetail(id) {
     after: zpMiniWatch,
   };
 }
-/** 大きな絵が上に流れて見えなくなったら、下の「地図で見る・ルートに入れる」のすぐ上に、小さな帯（絵・区分・名前・文化遺産オンライン）を出す。
- * 左右の矢印は、スライドで隣の文化財へ行けることの目じるし（おしても移れる） */
+/** 下の「地図で見る・ルートに入れる」のすぐ上に、いつも帯（何番目か・スライドの案内・区分・名前・文化遺産オンライン・左右の矢印）を出す。
+ * 小さな絵は、大きな絵が上に流れて見えなくなったときだけ出す。左右の矢印は、スライドで隣の文化財へ行けることの目じるし（おしても移れる） */
 let zpObs = null;
 function zpMiniWatch() {
   if (zpObs) zpObs.disconnect();
   const mini = $('#zpMini'), frame = document.querySelector('.zp-frame'), bar = $('#bar');
-  if (!mini || !frame || !('IntersectionObserver' in window)) return;
+  if (!mini) return;
+  if (!frame || !('IntersectionObserver' in window)) { mini.classList.add('show', 'pic-on'); return; }
   const top = bar ? bar.offsetHeight : 58, dock = document.querySelector('.detail-dock');
   const place = () => { if (dock) mini.style.bottom = Math.max(0, innerHeight - dock.getBoundingClientRect().top) + 'px'; };
   place(); addEventListener('resize', place);
+  mini.classList.add('show');
   zpObs = new IntersectionObserver(([e]) => {
-    const show = !e.isIntersecting && e.boundingClientRect.top < top;   // 絵が上に出ていったときだけ（下にあるときは出さない）
-    mini.classList.toggle('show', show); mini.setAttribute('aria-hidden', !show);
-    if (show) place();
-    mini.querySelectorAll('a, button').forEach(a => a.tabIndex = show ? 0 : -1);
+    const pic = !e.isIntersecting && e.boundingClientRect.top < top;   // 絵が上に出ていったときだけ、小さな絵を出す（下にあるときは出さない）
+    mini.classList.toggle('pic-on', pic);
+    place();
   }, { rootMargin: `-${top}px 0px 0px 0px`, threshold: 0 });
   zpObs.observe(frame);
 }
@@ -1065,6 +1063,7 @@ VIEWS.score = () => {
   return {
     title: R('{点数|てんすう}の{計算|けいさん}'), back: false,
     html: `
+  <p class="sc-cam">📷 <a href="#/photo">${R('カメラ')}</a>${R('で{盤面|ばんめん}を{撮|と}ると、{自動|じどう}で{計算|けいさん}できるよ')}</p>
   <div id="scLead" aria-live="polite"></div>
   <div class="sc-tabs" id="scTabs" role="tablist"></div>
   <section class="panel sc-edit" id="scEdit"></section>
